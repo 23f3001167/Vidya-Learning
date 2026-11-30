@@ -1,31 +1,29 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import {
-  Award,
   BookOpen,
   Camera,
   CheckCircle2,
   Clock,
-  Flame,
   Headphones,
   HelpCircle,
+  History,
   Languages,
   Loader2,
   Send,
   Sparkles,
   Volume2,
+  GraduationCap,
+  MessageSquare,
+  AlertCircle,
+  X,
+  RefreshCw,
+  ExternalLink,
 } from 'lucide-react';
 import { learningService, speakText, stopSpeaking } from '../../services/learningService';
+import { API_BASE_URL } from '../../lib/apiClient';
 import styles from './Learning.module.css';
 
 const EMPTY_OVERVIEW = {
-  gamification: {
-    streakDays: 0,
-    xp: 0,
-    level: 1,
-    xpToNextLevel: 100,
-    badges: [],
-    weeklyGoal: { targetMinutes: 120, progressMinutes: 0, percent: 0 },
-  },
   tasks: [],
   doubts: [],
   glossary: [],
@@ -34,6 +32,17 @@ const EMPTY_OVERVIEW = {
 const formatDue = (value) => {
   if (!value) return 'No due date';
   return new Date(value).toLocaleString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+};
+
+const formatDate = (iso) => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return d.toLocaleDateString(undefined, {
     month: 'short',
     day: 'numeric',
     hour: 'numeric',
@@ -53,13 +62,43 @@ const statusLabel = (status) =>
     graded: 'Graded',
   }[status] || status);
 
-export const DoubtComposer = ({ context = {}, compact = false, onCreated }) => {
+export const DoubtComposer = ({ context = {}, compact = false, onCreated, initialDoubts = [] }) => {
+  const [activeTab, setActiveTab] = useState('ask'); // 'ask' | 'history'
   const [question, setQuestion] = useState('');
   const [details, setDetails] = useState('');
   const [photo, setPhoto] = useState(null);
   const [escalate, setEscalate] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [doubts, setDoubts] = useState(initialDoubts);
+  const [loadingDoubts, setLoadingDoubts] = useState(false);
+  const [escalatingId, setEscalatingId] = useState(null);
+
+  // Sync initialDoubts if prop updates
+  useEffect(() => {
+    if (initialDoubts && initialDoubts.length > 0) {
+      setDoubts(initialDoubts);
+    }
+  }, [initialDoubts]);
+
+  // Fetch doubts for history tab
+  const fetchDoubts = useCallback(async () => {
+    setLoadingDoubts(true);
+    try {
+      const data = await learningService.getDoubts();
+      if (Array.isArray(data)) {
+        setDoubts(data);
+      }
+    } catch {
+      // Keep existing doubts if fetch fails
+    } finally {
+      setLoadingDoubts(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchDoubts();
+  }, [fetchDoubts]);
 
   const submit = async (event) => {
     event.preventDefault();
@@ -77,6 +116,15 @@ export const DoubtComposer = ({ context = {}, compact = false, onCreated }) => {
         escalate,
         ...context,
       });
+
+      const newDoubt = result?.doubt;
+      if (newDoubt) {
+        setDoubts((prev) => [newDoubt, ...prev]);
+        onCreated?.(newDoubt);
+      } else {
+        fetchDoubts();
+      }
+
       setQuestion('');
       setDetails('');
       setPhoto(null);
@@ -86,7 +134,6 @@ export const DoubtComposer = ({ context = {}, compact = false, onCreated }) => {
           ? 'Sent to your teacher for escalation.'
           : 'Doubt posted. A teacher can review it from the learning desk.'
       );
-      onCreated?.(result?.doubt);
     } catch (error) {
       setMessage(error?.response?.data?.error || 'Could not post your doubt. Please try again.');
     } finally {
@@ -94,120 +141,242 @@ export const DoubtComposer = ({ context = {}, compact = false, onCreated }) => {
     }
   };
 
+  const handleEscalate = async (doubtId) => {
+    setEscalatingId(doubtId);
+    try {
+      const res = await learningService.escalateDoubt(doubtId);
+      if (res?.doubt) {
+        setDoubts((prev) =>
+          prev.map((d) => (d.id === doubtId ? { ...d, status: 'escalated' } : d))
+        );
+      }
+    } catch (err) {
+      console.warn('Could not escalate doubt:', err?.message);
+    } finally {
+      setEscalatingId(null);
+    }
+  };
+
+  const filteredDoubts = useMemo(() => {
+    if (!context?.chapterId) return doubts;
+    // Show doubts for this chapter first, or all doubts
+    return doubts;
+  }, [doubts, context?.chapterId]);
+
   return (
-    <form className={`${styles.card} ${compact ? styles.compactCard : ''}`} onSubmit={submit}>
+    <div className={`${styles.card} ${compact ? styles.compactCard : ''}`}>
       <div className={styles.cardHead}>
-        <span className={`${styles.iconBox} ${styles.iconPeach}`}>
-          <HelpCircle size={18} />
-        </span>
-        <div>
-          <h3 className={styles.cardTitle}>Ask a doubt</h3>
-          <p className={styles.cardSubtitle}>Attach a photo of the problem — a teacher can review it.</p>
+        <div className={styles.cardHeadLeft}>
+          <span className={`${styles.iconBox} ${styles.iconPeach}`}>
+            <HelpCircle size={18} />
+          </span>
+          <div>
+            <h3 className={styles.cardTitle}>Academic Doubts</h3>
+            <p className={styles.cardSubtitle}>
+              {activeTab === 'ask'
+                ? 'Ask questions about this lesson — a teacher will review it.'
+                : 'Your previously asked questions and teacher responses.'}
+            </p>
+          </div>
+        </div>
+
+        {/* Tab switch: Ask vs History */}
+        <div className={styles.tabGroup}>
+          <button
+            type="button"
+            className={`${styles.tabButton} ${activeTab === 'ask' ? styles.tabButtonActive : ''}`}
+            onClick={() => setActiveTab('ask')}
+          >
+            <Send size={12} />
+            <span>Ask a Doubt</span>
+          </button>
+          <button
+            type="button"
+            className={`${styles.tabButton} ${activeTab === 'history' ? styles.tabButtonActive : ''}`}
+            onClick={() => {
+              setActiveTab('history');
+              fetchDoubts();
+            }}
+          >
+            <History size={12} />
+            <span>Questions History</span>
+            {filteredDoubts.length > 0 && (
+              <span className={styles.tabCountBadge}>{filteredDoubts.length}</span>
+            )}
+          </button>
         </div>
       </div>
 
-      <textarea
-        className={styles.input}
-        rows={compact ? 2 : 3}
-        placeholder="e.g. Why can't the denominator be zero?"
-        value={question}
-        onChange={(event) => setQuestion(event.target.value)}
-      />
-      {!compact && (
-        <textarea
-          className={styles.input}
-          rows={2}
-          placeholder="What have you tried so far? (optional)"
-          value={details}
-          onChange={(event) => setDetails(event.target.value)}
-        />
+      {activeTab === 'ask' ? (
+        <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <textarea
+            className={styles.input}
+            rows={compact ? 2 : 3}
+            placeholder="e.g. Why can't the denominator in a rational expression be zero?"
+            value={question}
+            onChange={(event) => setQuestion(event.target.value)}
+          />
+          {!compact && (
+            <textarea
+              className={styles.input}
+              rows={2}
+              placeholder="What step did you get stuck on? (optional)"
+              value={details}
+              onChange={(event) => setDetails(event.target.value)}
+            />
+          )}
+
+          <div className={styles.formRow}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <label className={styles.fileButton}>
+                <Camera size={14} />
+                <span>{photo ? photo.name : 'Add photo'}</span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(event) => setPhoto(event.target.files?.[0] || null)}
+                />
+              </label>
+              {photo && (
+                <button
+                  type="button"
+                  className={styles.removePhotoBtn}
+                  onClick={() => setPhoto(null)}
+                  title="Remove photo"
+                >
+                  <X size={14} />
+                </button>
+              )}
+            </div>
+
+            <label className={styles.checkboxLabel}>
+              <input
+                type="checkbox"
+                checked={escalate}
+                onChange={(event) => setEscalate(event.target.checked)}
+              />
+              <span>Escalate to teacher</span>
+            </label>
+          </div>
+
+          <button type="submit" className={styles.primaryButton} disabled={busy}>
+            {busy ? <Loader2 size={14} className={styles.spin} /> : <Send size={14} />}
+            <span>{busy ? 'Posting…' : 'Post doubt'}</span>
+          </button>
+          {message && (
+            <div className={styles.feedback}>
+              <CheckCircle2 size={14} />
+              <span>{message}</span>
+            </div>
+          )}
+        </form>
+      ) : (
+        <div className={styles.historyList}>
+          {loadingDoubts && doubts.length === 0 ? (
+            <div className={styles.emptyHistory}>
+              <Loader2 size={24} className={styles.spin} style={{ color: '#b95d3f' }} />
+              <p className={styles.emptySubtitle}>Loading your asked questions…</p>
+            </div>
+          ) : filteredDoubts.length === 0 ? (
+            <div className={styles.emptyHistory}>
+              <div className={styles.emptyIcon}>
+                <MessageSquare size={20} />
+              </div>
+              <h4 className={styles.emptyTitle}>No questions asked yet</h4>
+              <p className={styles.emptySubtitle}>
+                Have a doubt while reading this lesson? Click "Ask a Doubt" to get help from your teachers.
+              </p>
+              <button
+                type="button"
+                className={styles.secondaryButton}
+                onClick={() => setActiveTab('ask')}
+                style={{ marginTop: '6px' }}
+              >
+                <HelpCircle size={14} /> Ask your first question
+              </button>
+            </div>
+          ) : (
+            filteredDoubts.map((item) => {
+              const statusChipClass =
+                item.status === 'answered'
+                  ? styles.chipAnswered
+                  : item.status === 'escalated'
+                  ? styles.chipEscalated
+                  : item.status === 'resolved'
+                  ? styles.chipResolved
+                  : styles.chipOpen;
+
+              const fullPhotoUrl = item.photoUrl
+                ? item.photoUrl.startsWith('http')
+                  ? item.photoUrl
+                  : `${API_BASE_URL}${item.photoUrl}`
+                : null;
+
+              return (
+                <div key={item.id} className={styles.historyItem}>
+                  <div className={styles.historyTop}>
+                    <p className={styles.historyQuestion}>{item.question}</p>
+                    <span className={`${styles.chip} ${statusChipClass}`}>
+                      {statusLabel(item.status)}
+                    </span>
+                  </div>
+
+                  {item.details && <p className={styles.historyDetails}>{item.details}</p>}
+
+                  <div className={styles.historyMeta}>
+                    <span>
+                      <Clock size={11} /> {formatDate(item.createdAt)}
+                    </span>
+                    {fullPhotoUrl && (
+                      <a
+                        href={fullPhotoUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={styles.photoPreviewRow}
+                      >
+                        <Camera size={12} />
+                        <span>View Photo</span>
+                        <ExternalLink size={10} />
+                      </a>
+                    )}
+                  </div>
+
+                  {item.teacherNote && (
+                    <div className={styles.teacherReplyBox}>
+                      <div className={styles.teacherReplyHeader}>
+                        <GraduationCap size={14} />
+                        <span>Teacher's Answer</span>
+                        {item.answeredAt && (
+                          <span style={{ fontSize: '10px', color: '#15803d', marginLeft: 'auto' }}>
+                            {formatDate(item.answeredAt)}
+                          </span>
+                        )}
+                      </div>
+                      <p className={styles.teacherReplyText}>{item.teacherNote}</p>
+                    </div>
+                  )}
+
+                  {item.status === 'open' && (
+                    <button
+                      type="button"
+                      className={styles.escalateActionBtn}
+                      disabled={escalatingId === item.id}
+                      onClick={() => handleEscalate(item.id)}
+                    >
+                      {escalatingId === item.id ? (
+                        <Loader2 size={11} className={styles.spin} />
+                      ) : (
+                        <Send size={11} />
+                      )}
+                      <span>Escalate to teacher</span>
+                    </button>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </div>
       )}
-
-      <div className={styles.formRow}>
-        <label className={styles.fileButton}>
-          <Camera size={15} />
-          <span>{photo ? photo.name : 'Add photo'}</span>
-          <input
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            onChange={(event) => setPhoto(event.target.files?.[0] || null)}
-          />
-        </label>
-        <label className={styles.checkboxLabel}>
-          <input
-            type="checkbox"
-            checked={escalate}
-            onChange={(event) => setEscalate(event.target.checked)}
-          />
-          Escalate to teacher
-        </label>
-      </div>
-
-      <button type="submit" className={styles.primaryButton} disabled={busy}>
-        {busy ? <Loader2 size={15} className={styles.spin} /> : <Send size={15} />}
-        {busy ? 'Posting…' : 'Post doubt'}
-      </button>
-      {message && <p className={styles.feedback}>{message}</p>}
-    </form>
-  );
-};
-
-const GamificationCard = ({ gamification, onRecordSession }) => {
-  const week = gamification?.weeklyGoal || EMPTY_OVERVIEW.gamification.weeklyGoal;
-  const badges = gamification?.badges || [];
-
-  return (
-    <div className={styles.card}>
-      <div className={styles.cardHead}>
-        <span className={`${styles.iconBox} ${styles.iconAmber}`}>
-          <Flame size={18} />
-        </span>
-        <div>
-          <h3 className={styles.cardTitle}>Streak, XP & goals</h3>
-          <p className={styles.cardSubtitle}>Small sessions add up to big progress.</p>
-        </div>
-      </div>
-
-      <div className={styles.metricRow}>
-        <div className={styles.metric}>
-          <strong>{gamification?.streakDays ?? 0}</strong>
-          <span>day streak</span>
-        </div>
-        <div className={styles.metric}>
-          <strong>{gamification?.xp ?? 0}</strong>
-          <span>XP</span>
-        </div>
-        <div className={styles.metric}>
-          <strong>Level {gamification?.level ?? 1}</strong>
-          <span>{(gamification?.xpToNextLevel ?? 100)} XP to next</span>
-        </div>
-      </div>
-
-      <div className={styles.goalHeader}>
-        <span>Weekly goal</span>
-        <strong>
-          {week.progressMinutes}/{week.targetMinutes} min
-        </strong>
-      </div>
-      <div className={styles.track}>
-        <div className={styles.fill} style={{ width: `${Math.min(100, week.percent || 0)}%` }} />
-      </div>
-
-      <div className={styles.badgeRow}>
-        {badges.length === 0 ? (
-          <span className={styles.muted}>Complete a session to earn your first badge.</span>
-        ) : (
-          badges.slice(0, 4).map((badge) => (
-            <span key={badge.code} className={styles.badge} title={badge.description}>
-              <Award size={13} /> {badge.name}
-            </span>
-          ))
-        )}
-      </div>
-
-      <button type="button" className={styles.secondaryButton} onClick={onRecordSession}>
-        <Sparkles size={15} /> Log a 15-minute session
-      </button>
     </div>
   );
 };
@@ -230,12 +399,14 @@ const TaskInboxCard = ({ tasks, onSubmit }) => {
   return (
     <div className={styles.card}>
       <div className={styles.cardHead}>
-        <span className={`${styles.iconBox} ${styles.iconLavender}`}>
-          <BookOpen size={18} />
-        </span>
-        <div>
-          <h3 className={styles.cardTitle}>Teacher task inbox</h3>
-          <p className={styles.cardSubtitle}>Assignments with due dates from your teacher.</p>
+        <div className={styles.cardHeadLeft}>
+          <span className={`${styles.iconBox} ${styles.iconLavender}`}>
+            <BookOpen size={18} />
+          </span>
+          <div>
+            <h3 className={styles.cardTitle}>Teacher task inbox</h3>
+            <p className={styles.cardSubtitle}>Assignments with due dates from your teacher.</p>
+          </div>
         </div>
       </div>
 
@@ -291,60 +462,6 @@ const TaskInboxCard = ({ tasks, onSubmit }) => {
   );
 };
 
-const GlossaryCard = ({ entries }) => {
-  const [search, setSearch] = useState('');
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return entries;
-    return entries.filter(
-      (item) =>
-        item.term.toLowerCase().includes(q) ||
-        item.english.toLowerCase().includes(q) ||
-        item.hindi.includes(search.trim())
-    );
-  }, [entries, search]);
-
-  return (
-    <div className={styles.card}>
-      <div className={styles.cardHead}>
-        <span className={`${styles.iconBox} ${styles.iconGreen}`}>
-          <Languages size={18} />
-        </span>
-        <div>
-          <h3 className={styles.cardTitle}>Bilingual glossary</h3>
-          <p className={styles.cardSubtitle}>English / हिंदी definitions with audio.</p>
-        </div>
-      </div>
-      <input
-        className={styles.input}
-        placeholder="Search a term…"
-        value={search}
-        onChange={(event) => setSearch(event.target.value)}
-      />
-      <div className={styles.glossaryList}>
-        {filtered.slice(0, 4).map((item) => (
-          <div key={item.term} className={styles.glossaryItem}>
-            <div>
-              <strong>{item.term}</strong>
-              <p>{item.english}</p>
-              <p className={styles.hindi}>{item.hindi}</p>
-            </div>
-            <button
-              type="button"
-              className={styles.audioButton}
-              title={`Read ${item.term} aloud`}
-              onClick={() => speakText(`${item.term}. ${item.english}`, 'en-IN')}
-            >
-              <Volume2 size={15} />
-            </button>
-          </div>
-        ))}
-        {filtered.length === 0 && <p className={styles.muted}>No matching terms yet.</p>}
-      </div>
-    </div>
-  );
-};
-
 export const LearningHub = ({ context = {} }) => {
   const [overview, setOverview] = useState(EMPTY_OVERVIEW);
   const [loading, setLoading] = useState(true);
@@ -355,7 +472,7 @@ export const LearningHub = ({ context = {} }) => {
       const data = await learningService.getOverview();
       setOverview({ ...EMPTY_OVERVIEW, ...data });
     } catch {
-      // Keep the empty state; the student can still create doubts and tasks.
+      // Keep empty state
     } finally {
       setLoading(false);
     }
@@ -365,20 +482,6 @@ export const LearningHub = ({ context = {} }) => {
     refresh();
     return () => stopSpeaking();
   }, []);
-
-  const recordSession = async () => {
-    try {
-      const result = await learningService.recordSession(15, context.chapterId);
-      if (result?.gamification) {
-        setOverview((current) => ({ ...current, gamification: result.gamification }));
-      } else {
-        await refresh();
-      }
-      setMessage(result?.newBadges?.length ? `Badge unlocked: ${result.newBadges.join(', ')}` : 'Session logged. Keep it up!');
-    } catch (error) {
-      setMessage(error?.response?.data?.error || 'Could not log the session.');
-    }
-  };
 
   const submitTask = async (id, note) => {
     try {
@@ -396,22 +499,21 @@ export const LearningHub = ({ context = {} }) => {
         <div>
           <h2 className={styles.hubTitle}>Your learning space</h2>
           <p className={styles.hubSubtitle}>
-            Streaks, teacher tasks, doubts and bilingual help — on web and mobile.
+            Academic doubts, teacher assignments and question history.
           </p>
         </div>
         {loading && <Loader2 size={18} className={styles.spin} />}
       </div>
       {message && <p className={styles.hubMessage}>{message}</p>}
       <div className={styles.hubGrid}>
-        <GamificationCard gamification={overview.gamification} onRecordSession={recordSession} />
         <TaskInboxCard tasks={overview.tasks || []} onSubmit={submitTask} />
         <DoubtComposer
           context={context}
+          initialDoubts={overview.doubts || []}
           onCreated={(doubt) =>
             setOverview((current) => ({ ...current, doubts: [doubt, ...(current.doubts || [])] }))
           }
         />
-        <GlossaryCard entries={overview.glossary || []} />
       </div>
     </section>
   );
@@ -419,29 +521,59 @@ export const LearningHub = ({ context = {} }) => {
 
 export const ReaderTools = ({ text, entries = [], context = {} }) => {
   const [language, setLanguage] = useState('en-IN');
+  const [isSpeaking, setIsSpeaking] = useState(false);
+
+  const toggleSpeech = () => {
+    if (isSpeaking) {
+      stopSpeaking();
+      setIsSpeaking(false);
+    } else {
+      const ok = speakText(text, language);
+      setIsSpeaking(ok);
+    }
+  };
 
   return (
-    <div className={styles.readerTools}>
-      <button
-        type="button"
-        className={styles.toolButton}
-        onClick={() => speakText(text, language)}
-        title="Read this section aloud"
-      >
-        <Headphones size={15} /> Listen
-      </button>
-      <button
-        type="button"
-        className={styles.toolButton}
-        onClick={() => setLanguage((current) => (current === 'en-IN' ? 'hi-IN' : 'en-IN'))}
-        title="Switch read-aloud voice"
-      >
-        <Languages size={15} /> {language === 'en-IN' ? 'English' : 'हिंदी'}
-      </button>
-      <div className={styles.readerDoubt}>
+    <div className={styles.readerToolsSection}>
+      {/* Top Utility Bar: Audio reading controls and glossary terms count */}
+      <div className={styles.readerTopBar}>
+        <div className={styles.audioControlsGroup}>
+          <button
+            type="button"
+            className={`${styles.toolButton} ${isSpeaking ? styles.toolButtonActive : ''}`}
+            onClick={toggleSpeech}
+            title={isSpeaking ? 'Pause reading aloud' : 'Read this lesson aloud'}
+          >
+            <Headphones size={15} />
+            <span>{isSpeaking ? 'Stop Listening' : 'Listen'}</span>
+          </button>
+          <button
+            type="button"
+            className={styles.toolButton}
+            onClick={() => {
+              stopSpeaking();
+              setIsSpeaking(false);
+              setLanguage((current) => (current === 'en-IN' ? 'hi-IN' : 'en-IN'));
+            }}
+            title="Switch read-aloud language"
+          >
+            <Languages size={15} />
+            <span>{language === 'en-IN' ? 'English Voice' : 'हिंदी Voice'}</span>
+          </button>
+        </div>
+
+        {entries.length > 0 && (
+          <div className={styles.glossaryBadge}>
+            <Sparkles size={13} className={styles.glossaryIcon} />
+            <span>{entries.length} glossary terms available as tooltips</span>
+          </div>
+        )}
+      </div>
+
+      {/* Clean full-width doubt card with Ask and History tabs */}
+      <div className={styles.readerDoubtWrapper}>
         <DoubtComposer context={context} compact />
       </div>
-      <span className={styles.glossaryHint}>{entries.length} glossary terms available as tooltips</span>
     </div>
   );
 };
