@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { useProfile } from '../hooks/useProfile';
 import {
@@ -8,6 +8,7 @@ import {
   MapPin,
   Send,
   CheckCircle2,
+  AlertCircle,
   Tag,
   HelpCircle,
   School,
@@ -16,6 +17,8 @@ import {
   GraduationCap,
 } from 'lucide-react';
 import styles from './ContactPage.css';
+import { supportService } from '../services/supportService';
+import { extractErrorMessage } from '../lib/apiClient';
 
 const CATEGORIES = [
   { value: 'technical_issue', label: 'Technical issue' },
@@ -46,16 +49,10 @@ export const ContactPage = () => {
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [ticketRef, setTicketRef] = useState(null);
+  const [error, setError] = useState('');
 
-  // Tickets history
-  const [tickets, setTickets] = useState(() => {
-    try {
-      const raw = localStorage.getItem('@vidya_student_tickets');
-      return raw ? JSON.parse(raw) : [];
-    } catch {
-      return [];
-    }
-  });
+  // Tickets history — loaded from the backend so it stays in sync with the admin desk
+  const [tickets, setTickets] = useState([]);
 
   useEffect(() => {
     if (profile) {
@@ -74,34 +71,70 @@ export const ContactPage = () => {
     }
   }, [profile, user]);
 
-  const handleSubmit = (e) => {
+  const loadTickets = useCallback(async () => {
+    try {
+      const data = await supportService.getMyComplaints();
+      setTickets(
+        data.map((t) => ({
+          id: t.ticket_ref,
+          category: t.category,
+          subject: t.subject,
+          message: t.message,
+          createdAt: t.created_at,
+          status: t.status,
+        }))
+      );
+    } catch (err) {
+      console.warn('Could not load support tickets:', err?.message);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadTickets();
+  }, [loadTickets]);
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitting(true);
+    setError('');
 
-    setTimeout(() => {
-      const newRef = `TKT-${Math.floor(100000 + Math.random() * 900000)}`;
-      const newTicket = {
-        id: newRef,
+    try {
+      const created = await supportService.createComplaint({
+        full_name: fullName || user?.name || 'Student',
+        class_grade: Number(classGrade),
+        section,
+        roll_number: rollNumber,
+        email: email || user?.email || '',
+        phone,
         category,
-        subject,
-        message,
-        createdAt: new Date().toISOString(),
-        status: 'open',
-      };
+        subject: subject.trim(),
+        message: message.trim(),
+        source: 'web',
+      });
 
-      const updated = [newTicket, ...tickets];
-      setTickets(updated);
-      try {
-        localStorage.setItem('@vidya_student_tickets', JSON.stringify(updated));
-      } catch (err) {
-        console.error('Failed to save tickets:', err);
+      const ref = created?.ticket_ref;
+      if (ref) {
+        setTicketRef(ref);
+        setTickets((prev) => [
+          {
+            id: ref,
+            category,
+            subject: subject.trim(),
+            message: message.trim(),
+            createdAt: created?.created_at,
+            status: created?.status || 'open',
+          },
+          ...prev,
+        ]);
       }
-
-      setTicketRef(newRef);
-      setSubmitting(false);
       setSubject('');
       setMessage('');
-    }, 600);
+      loadTickets();
+    } catch (err) {
+      setError(extractErrorMessage(err));
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -180,6 +213,16 @@ export const ContactPage = () => {
             onClick={() => setTicketRef(null)}
             className={styles.dismissBtn}
           >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {error && (
+        <div className={styles.errorBanner} role="alert">
+          <AlertCircle size={20} color="#b91c1c" style={{ flexShrink: 0 }} />
+          <span>{error}</span>
+          <button type="button" onClick={() => setError('')} className={styles.dismissBtn}>
             Dismiss
           </button>
         </div>
