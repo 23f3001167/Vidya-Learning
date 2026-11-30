@@ -20,6 +20,14 @@ import styles from './ContactPage.css';
 import { supportService } from '../services/supportService';
 import { extractErrorMessage } from '../lib/apiClient';
 
+const STATUS_LABELS = {
+  open: 'In Review',
+  in_progress: 'In Progress',
+  resolved: 'Resolved',
+  closed: 'Closed',
+  escalated: 'Escalated',
+};
+
 const CATEGORIES = [
   { value: 'technical_issue', label: 'Technical issue' },
   { value: 'textbook_access', label: 'Textbook / soft copy' },
@@ -48,6 +56,7 @@ export const ContactPage = () => {
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
   const [ticketRef, setTicketRef] = useState(null);
   const [error, setError] = useState('');
 
@@ -313,6 +322,11 @@ export const ContactPage = () => {
               <Send size={16} />
               <span>{submitting ? 'Submitting...' : 'Submit Support Ticket'}</span>
             </button>
+            {submitError && (
+              <p style={{ color: '#b42318', fontSize: 13, margin: '8px 0 0' }} role="alert">
+                {submitError}
+              </p>
+            )}
           </form>
         </div>
       )}
@@ -388,7 +402,7 @@ export const ContactPage = () => {
                       </span>
                     </div>
                     <span className={styles.ticketStatusBadge}>
-                      {t.status === 'open' ? 'In Review' : 'Resolved'}
+                      {STATUS_LABELS[t.status] || 'In Review'}
                     </span>
                   </div>
 
