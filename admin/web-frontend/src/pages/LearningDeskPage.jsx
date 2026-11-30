@@ -49,18 +49,44 @@ export const LearningDeskPage = () => {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [stats, doubtRows, assignmentRows, classRows] = await Promise.all([
+      const [statsRes, doubtsRes, assignmentsRes, classesRes] = await Promise.allSettled([
         adminService.getLearningOverview(),
         adminService.getDoubts(statusFilter || undefined),
         adminService.getAssignments(),
         adminService.getClasses(),
       ]);
-      setOverview(stats);
-      setDoubts(Array.isArray(doubtRows) ? doubtRows : []);
-      setAssignments(Array.isArray(assignmentRows) ? assignmentRows : []);
-      setClasses(Array.isArray(classRows) ? classRows : []);
+
+      if (statsRes.status === 'fulfilled') {
+        setOverview(statsRes.value);
+      }
+      if (doubtsRes.status === 'fulfilled') {
+        setDoubts(Array.isArray(doubtsRes.value) ? doubtsRes.value : []);
+      }
+      if (assignmentsRes.status === 'fulfilled') {
+        setAssignments(Array.isArray(assignmentsRes.value) ? assignmentsRes.value : []);
+      }
+      if (classesRes.status === 'fulfilled') {
+        setClasses(Array.isArray(classesRes.value) ? classesRes.value : []);
+      }
+
+      const failed = [statsRes, doubtsRes, assignmentsRes, classesRes].find((r) => r.status === 'rejected');
+      if (failed) {
+        const err = failed.reason;
+        const status = err?.response?.status;
+        const serverError = err?.response?.data?.error || err?.response?.data?.message;
+
+        if (status === 401 || status === 403) {
+          notify('error', 'Admin session expired or token invalid. Please sign out and log in again.');
+        } else if (status === 500) {
+          notify('error', serverError || 'Database error: Please ensure migrations are run (`pnpm db:migrate`).');
+        } else if (!err?.response && (err?.code === 'ERR_NETWORK' || err?.message?.includes('Network Error'))) {
+          notify('error', 'Cannot connect to backend server. Make sure the backend is running on port 4000.');
+        } else {
+          notify('error', serverError || err?.message || 'Could not load the learning desk.');
+        }
+      }
     } catch (error) {
-      notify('error', error?.response?.data?.error || 'Could not load the learning desk.');
+      notify('error', error?.response?.data?.error || error?.message || 'Could not load the learning desk.');
     } finally {
       setLoading(false);
     }
