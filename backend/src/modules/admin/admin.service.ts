@@ -216,7 +216,7 @@ export class AdminService {
 
     const batchId = newId();
     for (const userId of targetUserIds) {
-      const notifId = `notif-${batchId}-${userId.slice(0, 8)}`;
+      const notifId = `notif-${batchId}-${userId}`;
       await this.db.query(
         `INSERT INTO "Notification"
            ("id", "userId", "title", "message", "detailedBody", "type", "icon",
