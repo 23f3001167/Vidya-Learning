@@ -94,7 +94,7 @@ export const speakText = (text: string, language = 'en-IN'): boolean => {
   void Speech.speak(text, {
     language,
     rate: 0.92,
-    onError: (error) => console.warn('Speech error:', error),
+    onError: (error: unknown) => console.warn('Speech error:', error),
   });
   return true;
 };
