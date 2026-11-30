@@ -52,7 +52,7 @@ Run lint and typecheck before declaring any task done.
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build before device testing.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
-- **Git & Pushing**: Whenever pushing changes to GitHub for this project, always push to the branch `feat/student-mobile` only. Never push directly to `main`.
+- **Git & Pushing**: Work directly on `main`. When external PRs arrive, analyze the code and report findings, but **never merge any PR into `main` without the owner's explicit authorization**.
 
 <!-- BEGIN:turborepo-agent-rules -->
 
