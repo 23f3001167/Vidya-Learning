@@ -15,7 +15,6 @@ Student learning platform: Expo student app + NestJS (Fastify) API on Postgres, 
 | `admin/web-frontend/` | Admin web portal (React, Vite) |
 | `admin/mobile-frontend/` | Admin Expo app |
 | `backend/` | Unified NestJS 11 + Fastify 5 API and PostgreSQL database engine (`backend/db/`) |
-| `contact-us/` | Standalone Complaints & Helpdesk module (`api/`, `mobile/`, `db/`) |
 
 More: [docs/architecture.md](docs/architecture.md), [docs/tech-stack.md](docs/tech-stack.md), [docs/repo-structure.md](docs/repo-structure.md), [docs/study-materials.md](docs/study-materials.md)
 
@@ -54,15 +53,6 @@ pnpm typecheck
 pnpm lint
 pnpm test
 pnpm build
-```
-
-The Contact Us module has its own install/typecheck commands:
-
-```bash
-npm install --prefix contact-us/api
-npm run typecheck --prefix contact-us/api
-npm install --prefix contact-us/mobile
-npm run typecheck --prefix contact-us/mobile
 ```
 
 ## Env

@@ -21,7 +21,7 @@ This document is the source of truth for implementation tasks across the Vidya m
 - Auth: short-lived access JWT (15m) + rotating refresh tokens (30d, sha256-hashed in `"RefreshToken"`).
 - Admin routes use `ADMIN_TOKEN` for server-to-server/admin portal calls.
 - Avatar uploads via `@fastify/multipart`, stored under `backend/uploads/avatars` and served at `/uploads/*`.
-- The separate `contact-us/api` service exposes `/api/v1/support` on port `4100` and uses its own database.
+- Support complaints desk is integrated natively under `/api/v1/support`.
 
 ## Local Runtime
 

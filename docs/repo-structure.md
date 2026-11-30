@@ -34,12 +34,6 @@ vidya-learning-app/
 │   ├── postman/                  # Postman API collections
 │   └── scripts/                  # Local startup and helper scripts
 │
-├── contact-us/                   # Standalone Complaints & Helpdesk module
-│   ├── api/                      # NestJS + Fastify API and Swagger docs
-│   ├── mobile/                   # Expo grievance UI
-│   ├── db/                       # schema.sql for contact_tickets
-│   └── scripts/                  # setup-db.ps1 and helper scripts
-│
 ├── docs/                         # Project documentation
 │
 └── README.md
