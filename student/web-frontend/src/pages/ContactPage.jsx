@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { useProfile } from '../hooks/useProfile';
 import {
@@ -8,6 +8,7 @@ import {
   MapPin,
   Send,
   CheckCircle2,
+  AlertCircle,
   Tag,
   HelpCircle,
   School,
@@ -16,7 +17,8 @@ import {
   GraduationCap,
 } from 'lucide-react';
 import styles from './ContactPage.css';
-import { submitComplaint, trackComplaint } from '../services/supportService';
+import { supportService } from '../services/supportService';
+import { extractErrorMessage } from '../lib/apiClient';
 
 const STATUS_LABELS = {
   open: 'In Review',
@@ -56,17 +58,10 @@ export const ContactPage = () => {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [ticketRef, setTicketRef] = useState(null);
+  const [error, setError] = useState('');
 
-  // Tickets history
-  const readTickets = () => {
-    try {
-      const raw = localStorage.getItem('@vidya_student_tickets');
-      return raw ? JSON.parse(raw) : [];
-    } catch {
-      return [];
-    }
-  };
-  const [tickets, setTickets] = useState(() => readTickets());
+  // Tickets history — loaded from the backend so it stays in sync with the admin desk
+  const [tickets, setTickets] = useState([]);
 
   useEffect(() => {
     if (profile) {
@@ -85,86 +80,67 @@ export const ContactPage = () => {
     }
   }, [profile, user]);
 
-  // Refresh status from the Contact Us API whenever the ticket list is opened.
-  useEffect(() => {
-    if (activeTab !== 'requests') return;
-    let mounted = true;
-    const saved = readTickets();
-
-    Promise.all(
-      saved
-        .filter((t) => t.email && t.id?.startsWith('VIDYA-'))
-        .map(async (ticket) => {
-          try {
-            const remote = await trackComplaint(ticket.id, ticket.email);
-            return { id: ticket.id, status: remote.status };
-          } catch {
-            return null;
-          }
-        })
-    ).then((results) => {
-      if (!mounted) return;
-      const byId = new Map(results.filter(Boolean).map((r) => [r.id, r.status]));
-      if (byId.size === 0) return;
-      const updated = saved.map((t) =>
-        byId.has(t.id) ? { ...t, status: byId.get(t.id) } : t
+  const loadTickets = useCallback(async () => {
+    try {
+      const data = await supportService.getMyComplaints();
+      setTickets(
+        data.map((t) => ({
+          id: t.ticket_ref,
+          category: t.category,
+          subject: t.subject,
+          message: t.message,
+          createdAt: t.created_at,
+          status: t.status,
+        }))
       );
-      setTickets(updated);
-      try {
-        localStorage.setItem('@vidya_student_tickets', JSON.stringify(updated));
-      } catch (err) {
-        console.error('Failed to save tickets:', err);
-      }
-    });
-    return () => {
-      mounted = false;
-    };
-  }, [activeTab]);
+    } catch (err) {
+      console.warn('Could not load support tickets:', err?.message);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadTickets();
+  }, [loadTickets]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitting(true);
-    setSubmitError('');
-
-    const payload = {
-      full_name: fullName,
-      class_grade: Number(classGrade),
-      section,
-      roll_number: rollNumber,
-      email,
-      phone,
-      category,
-      subject,
-      message,
-    };
+    setError('');
 
     try {
-      const saved = await submitComplaint(payload);
-      const newRef = saved.ticket_ref;
-      const newTicket = {
-        id: newRef,
+      const created = await supportService.createComplaint({
+        full_name: fullName || user?.name || 'Student',
+        class_grade: Number(classGrade),
+        section,
+        roll_number: rollNumber,
+        email: email || user?.email || '',
+        phone,
         category,
-        subject,
-        message,
-        email,
-        createdAt: saved.created_at || new Date().toISOString(),
-        status: saved.status || 'open',
-      };
-      const updated = [newTicket, ...readTickets().filter((t) => t.id !== newRef)];
-      setTickets(updated);
-      try {
-        localStorage.setItem('@vidya_student_tickets', JSON.stringify(updated));
-      } catch (err) {
-        console.error('Failed to save tickets:', err);
+        subject: subject.trim(),
+        message: message.trim(),
+        source: 'web',
+      });
+
+      const ref = created?.ticket_ref;
+      if (ref) {
+        setTicketRef(ref);
+        setTickets((prev) => [
+          {
+            id: ref,
+            category,
+            subject: subject.trim(),
+            message: message.trim(),
+            createdAt: created?.created_at,
+            status: created?.status || 'open',
+          },
+          ...prev,
+        ]);
       }
-      setTicketRef(newRef);
       setSubject('');
       setMessage('');
+      loadTickets();
     } catch (err) {
-      setSubmitError(
-        err?.response?.data?.error ||
-          'Unable to reach the support desk. Please try again in a moment.'
-      );
+      setError(extractErrorMessage(err));
     } finally {
       setSubmitting(false);
     }
@@ -246,6 +222,16 @@ export const ContactPage = () => {
             onClick={() => setTicketRef(null)}
             className={styles.dismissBtn}
           >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {error && (
+        <div className={styles.errorBanner} role="alert">
+          <AlertCircle size={20} color="#b91c1c" style={{ flexShrink: 0 }} />
+          <span>{error}</span>
+          <button type="button" onClick={() => setError('')} className={styles.dismissBtn}>
             Dismiss
           </button>
         </div>

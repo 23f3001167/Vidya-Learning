@@ -150,6 +150,23 @@
   gap: 16px;
 }
 
+.errorBanner {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 18px;
+  padding: 14px 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #991b1b;
+}
+
+.errorBanner > span {
+  flex: 1;
+}
+
 .successLeft {
   display: flex;
   align-items: flex-start;
