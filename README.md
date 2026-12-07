@@ -1,22 +1,36 @@
 # vidya-learning-app
 
-Student learning platform: Expo student app + NestJS (Fastify) API on Postgres, with shared TypeScript packages.
+Student learning platform monorepo: Expo mobile app + React web apps + NestJS (Fastify) API on Postgres.
+
+## Monorepo layout (blueprint-aligned)
+
+```text
+vidya-learning-app/
+├── apps/                             # User-facing client applications
+│   ├── web-app/                      # Student web app (React + Vite)
+│   ├── mobile-app/                   # Student mobile app (React Native / Expo)
+│   ├── admin-web/                    # Admin dashboard (React + Vite)
+│   └── admin-mobile/                 # Admin mobile app (React Native / Expo)
+├── backend/                          # Unified API server (NestJS + Fastify)
+│   ├── src/                          # main.ts, app.module.ts, common/, modules/, auth/, db/
+│   ├── db/                           # SQL migrations + seed (workspace: @vidya/db)
+│   └── scripts/                      # local start/db helper scripts
+├── packages/                         # Shared code (reserved / future)
+│   └── shared-types/                 # Shared TypeScript types/contracts placeholder
+├── docs/                             # Onboarding & architecture guides
+├── .env.example                      # Template of required env variables (NO secrets)
+├── docker-compose.yml                # Local Postgres + API + web stack
+├── package.json                      # Root scripts: start, dev, lint, typecheck, test, build
+└── README.md
+```
 
 ## Features
 
-- Student app tabs/screens: **Home**, **Learn**, **Profile**, **Notifications** (plus tasks/progress/curriculum flows)
+- Student app: **Home**, **Learn**, **Profile**, **Notifications** (plus tasks/progress/curriculum flows)
+- Admin: dashboard, students, notifications, support desk, study materials
 - API: JWT auth, Zod validation, raw `pg` SQL, Swagger at `/docs`
-- Shared packages for auth, api client, curriculum, design tokens, and UI
 
-| path | what it is |
-|---|---|
-| `student/mobile-frontend/` | Expo student mobile app (React Native, TypeScript) |
-| `student/web-frontend/` | Student web application (React, Vite, CSS Modules) |
-| `admin/web-frontend/` | Admin web portal (React, Vite) |
-| `admin/mobile-frontend/` | Admin Expo app |
-| `backend/` | Unified NestJS 11 + Fastify 5 API and PostgreSQL database engine (`backend/db/`) |
-
-More: [docs/architecture.md](docs/architecture.md), [docs/tech-stack.md](docs/tech-stack.md), [docs/repo-structure.md](docs/repo-structure.md), [docs/study-materials.md](docs/study-materials.md)
+More: [docs/architecture.md](docs/architecture.md), [docs/api-guide.md](docs/api-guide.md), [docs/setup.md](docs/setup.md), [docs/tech-stack.md](docs/tech-stack.md), [docs/repo-structure.md](docs/repo-structure.md)
 
 ## Stack
 
@@ -31,7 +45,7 @@ npm start              # full stack: Postgres + migrate/seed + API + Expo + pgwe
 npm run start:app      # student Expo only (uses API URL from existing .env)
 ```
 
-`npm start` auto-detects your Wi‑Fi IP, runs migrate + seed (with status steps), writes `.env` + `student/mobile-frontend/.env` / `.env.local`, and prints a URL board (LAN IP + localhost) for App / API / Docs / Database / DB UI. The Expo terminal stays interactive (QR + `i` / `a` / `w` / `r`).
+`npm start` auto-detects your Wi‑Fi IP, runs migrate + seed (with status steps), writes `.env` + `apps/mobile-app/.env` / `.env.local`, and prints a URL board (LAN IP + localhost) for App / API / Docs / Database / DB UI. The Expo terminal stays interactive (QR + `i` / `a` / `w` / `r`).
 
 **Postgres (one-time):**
 - macOS: `brew install postgresql@17` (also auto-installed by `npm start` when Homebrew is present)

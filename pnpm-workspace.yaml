@@ -1,7 +1,8 @@
 packages:
-  - "student/mobile-frontend"
-  - "student/web-frontend"
-  - "admin/web-frontend"
-  - "admin/mobile-frontend"
+  - "apps/mobile-app"
+  - "apps/web-app"
+  - "apps/admin-web"
+  - "apps/admin-mobile"
   - "backend"
   - "backend/db"
+  - "packages/*"
