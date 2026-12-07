@@ -3,7 +3,7 @@ const { withNativeWind } = require("nativewind/metro");
 const path = require("path");
 
 const projectRoot = __dirname;
-// The Expo app lives at <repo>/apps/mobile-app, so the workspace root is two levels up.
+// The Expo app lives at <repo>/apps/student-mobile, so the workspace root is two levels up.
 const monorepoRoot = path.resolve(projectRoot, "../..");
 
 const config = getDefaultConfig(projectRoot);
@@ -18,7 +18,7 @@ config.resolver.nodeModulesPaths = [
 // The Expo app never imports from these sibling projects, and watching their
 // node_modules makes Metro crash when another workspace runs an install.
 const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const blockedWorkspaces = ["apps/web-app", "apps/admin-web", "apps/admin-mobile", "backend"];
+const blockedWorkspaces = ["apps/student-web", "apps/admin-web", "apps/admin-mobile", "backend"];
 config.resolver.blockList = blockedWorkspaces.map(
   (workspace) =>
     new RegExp(`^${escapeRegExp(path.resolve(monorepoRoot, workspace))}[/\\\\].*$`)

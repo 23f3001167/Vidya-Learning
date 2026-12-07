@@ -13,8 +13,8 @@
     "noEmit": true,
     "jsx": "react-jsx",
     "paths": {
-      "@vidya/api-client": ["./apps/mobile-app/src/api-client"],
-      "@vidya/auth": ["./apps/mobile-app/src/types/auth"]
+      "@vidya/api-client": ["./apps/student-mobile/src/api-client"],
+      "@vidya/auth": ["./apps/student-mobile/src/types/auth"]
     }
   }
 }

@@ -3,14 +3,14 @@
 ```text
 vidya-learning-app/
 ├── apps/                             # User-facing client applications
-│   ├── web-app/                      # Student web app (React + Vite)
+│   ├── student-web/                  # Student web app (React + Vite)
 │   │   └── src/
 │   │       ├── pages/                # Landing, Login, Dashboard, Courses, Contact, etc.
 │   │       ├── components/           # Layouts and shared widgets
 │   │       ├── hooks/                # useAuth, useProfile
 │   │       ├── services/             # API services (supportService, etc.)
 │   │       └── lib/                  # api client, storage
-│   ├── mobile-app/                   # Student mobile app (React Native / Expo)
+│   ├── student-mobile/               # Student mobile app (React Native / Expo)
 │   │   └── src/
 │   │       ├── screens/              # Dashboard, Learn, Profile, Notifications, etc.
 │   │       ├── components/           # UI components

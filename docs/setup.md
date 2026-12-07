@@ -23,7 +23,7 @@ npm start
 
 This will:
 - ensure Postgres is running / create the local `vidya` role+db (when possible)
-- write root `.env` and `apps/mobile-app/.env(.local)`
+- write root `.env` and `apps/student-mobile/.env(.local)`
 - run DB migrations + seed
 - start API + Expo (and pgweb if installed)
 - print the URL board (LAN + localhost)
@@ -32,8 +32,8 @@ This will:
 
 ```bash
 npm run dev:api            # backend API only (needs DB + env)
-npm run dev:web-app        # student web (Vite)
-npm run dev:mobile-app     # student mobile (Expo)
+npm run dev:student-web        # student web (Vite)
+npm run dev:student-mobile     # student mobile (Expo)
 npm run dev:admin-web      # admin web (Vite)
 npm run dev:admin-mobile   # admin mobile (Expo)
 ```

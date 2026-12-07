@@ -6,8 +6,8 @@ This document is the source of truth for implementation tasks across the Vidya m
 
 ### Apps (`apps/`)
 
-- **`apps/mobile-app`** — Expo + React Native student mobile app.
-- **`apps/web-app`** — student web app (React + Vite).
+- **`apps/student-mobile`** — Expo + React Native student mobile app.
+- **`apps/student-web`** — student web app (React + Vite).
 - **`apps/admin-web`** — admin web dashboard (React + Vite).
 - **`apps/admin-mobile`** — admin Expo/React Native app.
 - Approved styling options (mobile): NativeWind, React Native Paper, Tamagui, UI Kitten, Restyle, Gluestack UI, Dripsy, Unistyles.

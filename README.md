@@ -7,8 +7,8 @@ Student learning platform monorepo: Expo mobile app + React web apps + NestJS (F
 ```text
 vidya-learning-app/
 ├── apps/                             # User-facing client applications
-│   ├── web-app/                      # Student web app (React + Vite)
-│   ├── mobile-app/                   # Student mobile app (React Native / Expo)
+│   ├── student-web/                  # Student web app (React + Vite)
+│   ├── student-mobile/               # Student mobile app (React Native / Expo)
 │   ├── admin-web/                    # Admin dashboard (React + Vite)
 │   └── admin-mobile/                 # Admin mobile app (React Native / Expo)
 ├── backend/                          # Unified API server (NestJS + Fastify)
@@ -45,7 +45,7 @@ npm start              # full stack: Postgres + migrate/seed + API + Expo + pgwe
 npm run start:app      # student Expo only (uses API URL from existing .env)
 ```
 
-`npm start` auto-detects your Wi‑Fi IP, runs migrate + seed (with status steps), writes `.env` + `apps/mobile-app/.env` / `.env.local`, and prints a URL board (LAN IP + localhost) for App / API / Docs / Database / DB UI. The Expo terminal stays interactive (QR + `i` / `a` / `w` / `r`).
+`npm start` auto-detects your Wi‑Fi IP, runs migrate + seed (with status steps), writes `.env` + `apps/student-mobile/.env` / `.env.local`, and prints a URL board (LAN IP + localhost) for App / API / Docs / Database / DB UI. The Expo terminal stays interactive (QR + `i` / `a` / `w` / `r`).
 
 **Postgres (one-time):**
 - macOS: `brew install postgresql@17` (also auto-installed by `npm start` when Homebrew is present)
