@@ -15,7 +15,7 @@ import {
   UPLOADS_URL_PREFIX,
 } from "./common/uploads";
 import { setupApiDocs } from "./docs";
-import { loadRootEnv } from "./env";
+import { loadRootEnv } from "./config/env";
 import { maxPdfBytes } from "./modules/study-materials/pdf-storage";
 
 loadRootEnv();

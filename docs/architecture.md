@@ -1,29 +1,56 @@
-## Vidya Architecture
+# Vidya Architecture
 
-The repository is organized around a shared backend with separate client applications:
+This repository follows the monorepo blueprint (apps + backend + packages + docs) adapted to the Vidya domain.
 
-```
+## High-level layout
+
+```text
 vidya-learning-app/
-│
-├── student/
-│   ├── mobile-frontend/   # Expo / React Native student app
-│   └── web-frontend/      # Student web portal (React, Vite, CSS Modules)
-│
-├── admin/
-│   ├── mobile-frontend/   # Admin Expo app
-│   └── web-frontend/      # Admin web portal (React, Vite)
-│
-├── backend/               # NestJS v11 + Fastify v5 API
-│   ├── db/                # PostgreSQL migrations and seeds
-│   └── scripts/           # Local startup helpers
-│
-├── docs/
-│
-└── README.md
+├── apps/
+│   ├── web-app/          # Student web app (React + Vite)
+│   ├── mobile-app/       # Student mobile app (React Native / Expo)
+│   ├── admin-web/        # Admin web dashboard (React + Vite)
+│   └── admin-mobile/     # Admin mobile app (React Native / Expo)
+├── backend/
+│   ├── src/
+│   │   ├── main.ts           # Server startup (Fastify, CORS, Swagger, validation)
+│   │   ├── app.module.ts     # Root module wiring
+│   │   ├── common/           # Shared helpers (pipes, filters, etc.)
+│   │   ├── auth/             # JWT auth helpers/guards
+│   │   ├── db/               # Postgres/pg integration
+│   │   └── modules/          # Feature modules (1 folder = 1 domain)
+│   │       ├── auth/
+│   │       ├── students/
+│   │       ├── schools/
+│   │       ├── curriculum/
+│   │       ├── notifications/
+│   │       ├── support/      # complaints/helpdesk
+│   │       ├── study-materials/
+│   │       ├── admin/
+│   │       └── health/
+│   ├── db/                   # SQL migrations + seed (workspace package)
+│   └── scripts/              # local start / db helpers
+├── packages/
+│   └── shared-types/         # reserved for shared TS contracts
+└── docs/
 ```
 
-- **Student clients:** `student/mobile-frontend/` and `student/web-frontend/` consume the main API under `/api/v1`.
-- **Admin clients:** `admin/mobile-frontend/` and `admin/web-frontend/` consume admin routes under `/api/v1/admin`.
-- **Backend:** `backend/` uses NestJS with `@nestjs/platform-fastify`, Fastify v5, Swagger, JWT auth, Zod validation, raw `pg` SQL, and PostgreSQL (including support complaints desk under `/api/v1/support`).
+## Data flow
 
-See `docs/tech-stack.md` for the locked project stack and `docs/repo-structure.md` for the directory details.
+- **Student clients:** `apps/mobile-app` and `apps/web-app` call the main API under `/api/v1/*` (auth, students, curriculum, notifications, support, study materials).
+- **Admin clients:** `apps/admin-web` and `apps/admin-mobile` call admin routes under `/api/v1/admin/*` (and admin support endpoints) with admin auth (`x-admin-token` / admin login token as implemented).
+- **Backend:** NestJS 11 + `@nestjs/platform-fastify` + Fastify 5, Zod validation, raw `pg` SQL, PostgreSQL. Swagger UI at `/docs`.
+
+## Backend module rule
+
+Request → Controller (validate) → Service (business logic) → DB/External API.
+
+Do not put business logic or raw SQL in controllers.
+
+## Frontend rule
+
+Page (layout) → Component (UI) → Hook/Service (API call) → Store/State.
+
+Do not scatter raw API calls inside unrelated UI components.
+
+See also: `docs/tech-stack.md`, `docs/repo-structure.md`, `docs/api-guide.md`, `docs/setup.md`.

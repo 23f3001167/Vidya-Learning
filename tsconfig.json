@@ -7,10 +7,10 @@
     "useDefineForClassFields": false
   },
   "include": [
-    "student/mobile-frontend/**/*",
-    "student/web-frontend/**/*",
-    "admin/mobile-frontend/**/*",
-    "admin/web-frontend/**/*",
+    "apps/mobile-app/**/*",
+    "apps/web-app/**/*",
+    "apps/admin-mobile/**/*",
+    "apps/admin-web/**/*",
     "backend/**/*",
     "packages/**/*"
   ],

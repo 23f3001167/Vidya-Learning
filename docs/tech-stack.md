@@ -4,11 +4,13 @@ This document is the source of truth for implementation tasks across the Vidya m
 
 ## Frontend
 
-### Mobile Apps
+### Apps (`apps/`)
 
-- **Expo + React Native** for the student mobile application.
-- **Expo Router / React Navigation** for student screens (Home, Learn, Profile, Notifications, and nested learning flows).
-- Approved styling options: NativeWind, React Native Paper, Tamagui, UI Kitten, Restyle, Gluestack UI, Dripsy, Unistyles.
+- **`apps/mobile-app`** — Expo + React Native student mobile app.
+- **`apps/web-app`** — student web app (React + Vite).
+- **`apps/admin-web`** — admin web dashboard (React + Vite).
+- **`apps/admin-mobile`** — admin Expo/React Native app.
+- Approved styling options (mobile): NativeWind, React Native Paper, Tamagui, UI Kitten, Restyle, Gluestack UI, Dripsy, Unistyles.
 
 ## Backend
 

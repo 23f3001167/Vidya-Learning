@@ -424,8 +424,8 @@ function writeEnv(lanIp, lanHost) {
     ].join("\n")
   );
 
-  const mobileDir = existsSync(join(ROOT, "student/mobile-frontend"))
-    ? join(ROOT, "student/mobile-frontend")
+  const mobileDir = existsSync(join(ROOT, "apps/mobile-app"))
+    ? join(ROOT, "apps/mobile-app")
     : existsSync(join(ROOT, "mobile-frontend"))
     ? join(ROOT, "mobile-frontend")
     : join(ROOT, "frontend");
@@ -591,8 +591,8 @@ function writeAppEnv(lanIp) {
     process.env.NEXT_PUBLIC_API_URL ||
     `http://${lanIp}:${API_PORT}`;
 
-  const mobileDir = existsSync(join(ROOT, "student/mobile-frontend"))
-    ? join(ROOT, "student/mobile-frontend")
+  const mobileDir = existsSync(join(ROOT, "apps/mobile-app"))
+    ? join(ROOT, "apps/mobile-app")
     : existsSync(join(ROOT, "mobile-frontend"))
     ? join(ROOT, "mobile-frontend")
     : join(ROOT, "frontend");
@@ -642,8 +642,8 @@ ${line("API (env)", apiUrl)}
 
 function startExpo() {
   console.log("  Starting Expo…\n");
-  const mobileDirName = existsSync(join(ROOT, "student/mobile-frontend"))
-    ? "student/mobile-frontend"
+  const mobileDirName = existsSync(join(ROOT, "apps/mobile-app"))
+    ? "apps/mobile-app"
     : existsSync(join(ROOT, "mobile-frontend"))
     ? "mobile-frontend"
     : "frontend";

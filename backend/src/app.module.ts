@@ -2,7 +2,7 @@ import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { AuthModule } from "./auth/auth.module";
 import { DbModule } from "./db/db.module";
-import { loadRootEnv, rootEnvFilePaths } from "./env";
+import { loadRootEnv, rootEnvFilePaths } from "./config/env";
 import { MailerModule } from "./mailer/mailer.module";
 import { CurriculumModule } from "./modules/curriculum/curriculum.module";
 import { HealthModule } from "./modules/health/health.module";
