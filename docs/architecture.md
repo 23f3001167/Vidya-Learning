@@ -7,8 +7,8 @@ This repository follows the monorepo blueprint (apps + backend + packages + docs
 ```text
 vidya-learning-app/
 ├── apps/
-│   ├── web-app/          # Student web app (React + Vite)
-│   ├── mobile-app/       # Student mobile app (React Native / Expo)
+│   ├── student-web/      # Student web app (React + Vite)
+│   ├── student-mobile/   # Student mobile app (React Native / Expo)
 │   ├── admin-web/        # Admin web dashboard (React + Vite)
 │   └── admin-mobile/     # Admin mobile app (React Native / Expo)
 ├── backend/
@@ -37,7 +37,7 @@ vidya-learning-app/
 
 ## Data flow
 
-- **Student clients:** `apps/mobile-app` and `apps/web-app` call the main API under `/api/v1/*` (auth, students, curriculum, notifications, support, study materials).
+- **Student clients:** `apps/student-mobile` and `apps/student-web` call the main API under `/api/v1/*` (auth, students, curriculum, notifications, support, study materials).
 - **Admin clients:** `apps/admin-web` and `apps/admin-mobile` call admin routes under `/api/v1/admin/*` (and admin support endpoints) with admin auth (`x-admin-token` / admin login token as implemented).
 - **Backend:** NestJS 11 + `@nestjs/platform-fastify` + Fastify 5, Zod validation, raw `pg` SQL, PostgreSQL. Swagger UI at `/docs`.
 

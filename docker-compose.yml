@@ -63,7 +63,7 @@ services:
       target: dev
     container_name: vidya-student-mobile-web
     # --host lan + REACT_NATIVE_PACKAGER_HOSTNAME so Expo Go on a phone can load the bundle
-    command: pnpm --dir apps/mobile-app exec expo start --web --host lan --port 8081
+    command: pnpm --dir apps/student-mobile exec expo start --web --host lan --port 8081
     environment:
       EXPO_NO_TELEMETRY: "1"
       # Physical devices cannot use localhost — must be the Mac LAN IP (set by pnpm start)
@@ -74,7 +74,7 @@ services:
     volumes:
       - .:/app
       - /app/node_modules
-      - /app/apps/mobile-app/node_modules
+      - /app/apps/student-mobile/node_modules
     depends_on:
       api:
         condition: service_healthy

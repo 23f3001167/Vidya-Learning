@@ -7,8 +7,8 @@
     "useDefineForClassFields": false
   },
   "include": [
-    "apps/mobile-app/**/*",
-    "apps/web-app/**/*",
+    "apps/student-mobile/**/*",
+    "apps/student-web/**/*",
     "apps/admin-mobile/**/*",
     "apps/admin-web/**/*",
     "backend/**/*",

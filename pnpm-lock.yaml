@@ -126,7 +126,7 @@ importers:
         specifier: ^6.0.5
         version: 6.4.5(@types/node@26.6.5)(tsx@4.23.15)
 
-  apps/mobile-app:
+  apps/student-mobile:
     dependencies:
       '@expo-google-fonts/inter':
         specifier: ^0.4.2
@@ -229,7 +229,7 @@ importers:
         specifier: ~6.0.3
         version: 6.0.3
 
-  apps/web-app:
+  apps/student-web:
     dependencies:
       '@hookform/resolvers':
         specifier: ^3.9.1
@@ -3669,10 +3669,6 @@ packages:
     resolution: {integrity: sha512-lTyOMnOcmRBzdCv6/4zUZCrEhV0xrqQiUZBZtVcbmLHBXKLnN8q89v/wKRF/Q0HbwVsqbIG3o5HDoFl9sduM+g==}
     dev: true
 
-  /@types/estree@1.0.9:
-    resolution: {integrity: sha512-GhdPgy1el4/ImP05X05Uw4cw2/M93BCUmnEvWZNStlCzEKME4Fkk+YpoA5OiHNQmoS7Cafb8Xa3Pya8m1Qrzeg==}
-    dev: true
-
   /@types/istanbul-lib-coverage@2.0.6:
     resolution: {integrity: sha512-2QF/t/auWm0lsy8XtKVPG19v3sSOQlJe/YHZgfjb/KBBHOGSV+J2q/S671rcq9uTBrLAXmZpqJiaQbMT+zNU1w==}
 
@@ -5811,7 +5807,7 @@ packages:
   /estree-walker@3.0.3:
     resolution: {integrity: sha512-7RUKfXgSMMkzt6ZuXmqapOurLGPPfgj6l9uRZ7lRGolvk0y2yocc35LdcxKC5PQZdn2DMqioAQ2NoWcrTKmm6g==}
     dependencies:
-      '@types/estree': 1.0.9
+      '@types/estree': 1.0.10
     dev: true
 
   /esutils@2.0.3:
