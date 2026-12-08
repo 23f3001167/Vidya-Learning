@@ -1,7 +1,7 @@
 import { Controller, Get, Inject, Param, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
-import { JwtAuthGuard } from "../../auth/jwt.guard";
-import { StudentRoleGuard } from "../../auth/student-role.guard";
+import { JwtAuthGuard } from "../auth/jwt.guard";
+import { StudentRoleGuard } from "../auth/student-role.guard";
 import { ApiPathParam } from "../../common/zod-openapi";
 import { CurriculumService } from "./curriculum.service";
 

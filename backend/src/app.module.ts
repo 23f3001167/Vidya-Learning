@@ -1,6 +1,6 @@
 import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
-import { AuthModule } from "./auth/auth.module";
+import { AuthModule } from "./modules/auth/auth.module";
 import { DbModule } from "./db/db.module";
 import { loadRootEnv, rootEnvFilePaths } from "./config/env";
 import { MailerModule } from "./mailer/mailer.module";

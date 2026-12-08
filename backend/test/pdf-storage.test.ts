@@ -8,7 +8,7 @@ import {
   resolveStoragePath,
   sanitizeOriginalFilename,
   studyMaterialsRoot,
-} from "./pdf-storage";
+} from "../src/modules/study-materials/pdf-storage";
 
 const UUID = "80cee706-de4e-431f-acb6-3fe7b37d805c";
 

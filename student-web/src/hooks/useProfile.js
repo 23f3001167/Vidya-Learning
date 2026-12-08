@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { getProfile, updateProfile } from '../services/profileService';
-import { extractErrorMessage } from '../lib/apiClient';
+import { extractErrorMessage } from '../services/apiClient';
 
 export function useProfile() {
   const [profile, setProfile] = useState(null);

@@ -20,8 +20,8 @@ import {
   ApiOperation,
   ApiTags,
 } from "@nestjs/swagger";
-import { JwtAuthGuard, type AuthedRequest } from "../../auth/jwt.guard";
-import { StudentRoleGuard } from "../../auth/student-role.guard";
+import { JwtAuthGuard, type AuthedRequest } from "../auth/jwt.guard";
+import { StudentRoleGuard } from "../auth/student-role.guard";
 import { ApiPathParam, ApiZodBody } from "../../common/zod-openapi";
 import { ZodValidationPipe } from "../../common/zod-validation.pipe";
 import {
@@ -35,7 +35,7 @@ import {
   type UpdateProfileInput,
   type UpdateSettingsInput,
   type UpsertProgressInput,
-} from "./students.schemas";
+} from "./dto/students.schemas";
 import { StudentsService } from "./students.service";
 
 @ApiTags("students")

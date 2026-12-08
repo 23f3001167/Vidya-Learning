@@ -4,7 +4,7 @@ import { Pool } from "pg";
 import { getPoolConfig } from "../src/connection";
 import { loadRootEnv } from "../src/load-env";
 
-const migrationsDir = join(__dirname, "migrations");
+const migrationsDir = __dirname;
 
 async function main() {
   loadRootEnv();

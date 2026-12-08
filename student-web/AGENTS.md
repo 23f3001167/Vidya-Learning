@@ -7,6 +7,8 @@ This is the standalone **Vite + React** student web application for Vidya.
 - Vite + React + Tailwind CSS web frontend.
 - Student-only product surface (no admin routes or pages).
 - Standalone project folder: manages its own `package.json`, `package-lock.json`, `node_modules/`, `.env` (see `.env.example` for `VITE_API_BASE_URL`), and `.gitignore`.
+- Structure follows `src/router/`, `src/pages/`, `src/components/`, `src/services/`, `src/hooks/`, `src/utils/`, and `docs/`.
+- **Golden Rule**: `Page -> Component -> Hook / Service`. Never write raw `axios`/`fetch` calls inside UI components.
 
 ## Commands
 

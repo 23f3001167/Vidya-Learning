@@ -6,8 +6,8 @@ import {
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import type { FastifyRequest } from "fastify";
-import { verifyAccessToken, type JwtPayload } from "../../auth/jwt";
-import { isStudent } from "../../auth/roles";
+import { verifyAccessToken, type JwtPayload } from "../auth/jwt";
+import { isStudent } from "../auth/roles";
 
 export type PdfViewRequest = FastifyRequest & {
   user?: JwtPayload;

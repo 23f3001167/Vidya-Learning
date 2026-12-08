@@ -1,6 +1,6 @@
 import axios from 'axios';
-import { API_BASE_URL, extractErrorMessage } from '../lib/apiClient';
-import { storage } from '../lib/storage';
+import { API_BASE_URL, extractErrorMessage } from './apiClient';
+import { storage } from '../utils/storage';
 
 export const getStudentMaterials = async (classId, subjectId, params) => {
   const res = await axios.get(

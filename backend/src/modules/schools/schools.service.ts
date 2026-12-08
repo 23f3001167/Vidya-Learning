@@ -1,6 +1,6 @@
 import { Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { DbService } from "../../db/db.service";
-import type { SchoolListQuery } from "./schools.schemas";
+import type { SchoolListQuery } from "./dto/schools.schemas";
 
 type SchoolRow = {
   id: string;

@@ -20,7 +20,7 @@ import type {
   CreateDoubtInput,
   DoubtStatus,
   RecordSessionInput,
-} from "./learning.schemas";
+} from "./dto/learning.schemas";
 
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const PHOTO_EXT: Record<string, string> = {

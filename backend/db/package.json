@@ -5,8 +5,8 @@
   "main": "src/index.ts",
   "types": "src/index.ts",
   "scripts": {
-    "migrate": "tsx sql/migrate.ts",
-    "seed": "tsx sql/seed.ts",
+    "migrate": "tsx migrations/migrate.ts",
+    "seed": "tsx seeds/seed.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {

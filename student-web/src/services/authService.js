@@ -1,5 +1,5 @@
-import { apiClient, extractErrorMessage } from '../lib/apiClient';
-import { storage } from '../lib/storage';
+import { apiClient, extractErrorMessage } from './apiClient';
+import { storage } from '../utils/storage';
 
 export async function loginStudent(email, password) {
   const res = await apiClient.post('/api/v1/auth/login', {

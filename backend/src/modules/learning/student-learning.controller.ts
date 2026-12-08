@@ -19,8 +19,8 @@ import {
   ApiQuery,
   ApiTags,
 } from "@nestjs/swagger";
-import { JwtAuthGuard, type AuthedRequest } from "../../auth/jwt.guard";
-import { StudentRoleGuard } from "../../auth/student-role.guard";
+import { JwtAuthGuard, type AuthedRequest } from "../auth/jwt.guard";
+import { StudentRoleGuard } from "../auth/student-role.guard";
 import { ApiPathParam, ApiZodBody } from "../../common/zod-openapi";
 import { ZodValidationPipe } from "../../common/zod-validation.pipe";
 import {
@@ -29,7 +29,7 @@ import {
   submitAssignmentSchema,
   type RecordSessionInput,
   type SubmitAssignmentInput,
-} from "./learning.schemas";
+} from "./dto/learning.schemas";
 import { LearningService } from "./learning.service";
 
 const truthy = (value: unknown): boolean =>

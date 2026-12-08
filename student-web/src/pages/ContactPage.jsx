@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import styles from './ContactPage.css';
 import { supportService } from '../services/supportService';
-import { extractErrorMessage } from '../lib/apiClient';
+import { extractErrorMessage } from '../services/apiClient';
 
 const STATUS_LABELS = {
   open: 'In Review',

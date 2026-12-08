@@ -7,14 +7,14 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
-import { JwtAuthGuard } from "../../auth/jwt.guard";
-import { StudentRoleGuard } from "../../auth/student-role.guard";
+import { JwtAuthGuard } from "../auth/jwt.guard";
+import { StudentRoleGuard } from "../auth/student-role.guard";
 import { ApiPathParam, ApiZodQueries } from "../../common/zod-openapi";
 import { ZodValidationPipe } from "../../common/zod-validation.pipe";
 import {
   schoolListQuerySchema,
   type SchoolListQuery,
-} from "./schools.schemas";
+} from "./dto/schools.schemas";
 import { SchoolsService } from "./schools.service";
 
 @ApiTags("schools")

@@ -5,13 +5,13 @@ import {
   ServiceUnavailableException,
 } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
-import { DbService } from "../../db/db.service";
+import { HealthService } from "./health.service";
 
 @ApiTags("health")
 @Controller()
 export class HealthController {
   constructor(
-    @Inject(DbService) private readonly db: DbService
+    @Inject(HealthService) private readonly healthService: HealthService
   ) {}
 
   @Get("health")
@@ -24,12 +24,7 @@ export class HealthController {
   @ApiOperation({ summary: "Database connectivity check" })
   async healthDb() {
     try {
-      await this.db.query("SELECT 1");
-      return {
-        status: "ok",
-        database: "up",
-        branch: process.env.NEON_BRANCH ?? null,
-      };
+      return await this.healthService.checkDatabase();
     } catch (err) {
       throw new ServiceUnavailableException({
         status: "error",

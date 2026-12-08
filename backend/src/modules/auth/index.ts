@@ -5,4 +5,4 @@ export * from "./jwt";
 export * from "./jwt.guard";
 export * from "./student-role.guard";
 export * from "./roles";
-export * from "./schemas";
+export * from "./dto/auth.schemas";

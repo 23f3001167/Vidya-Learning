@@ -3,8 +3,8 @@ import {
   createDoubtSchema,
   recordSessionSchema,
   submitAssignmentSchema,
-} from "./learning.schemas";
-import { assertDoubtPhotoMime } from "./learning.service";
+} from "../src/modules/learning/dto/learning.schemas";
+import { assertDoubtPhotoMime } from "../src/modules/learning/learning.service";
 
 describe("Learning schemas", () => {
   it("accepts and coerces a study session", () => {

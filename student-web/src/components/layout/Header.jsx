@@ -16,7 +16,7 @@ import {
 import { useAuth } from '../../hooks/useAuth';
 import { useProfile } from '../../hooks/useProfile';
 import { notificationService } from '../../services/notificationService';
-import { resolveAvatarUrl } from '../../lib/avatar';
+import { resolveAvatarUrl } from '../../utils/avatar';
 import styles from './Header.css';
 
 const navItems = [

@@ -1,4 +1,4 @@
-import { apiClient, API_BASE_URL } from '../lib/apiClient';
+import { apiClient, API_BASE_URL } from './apiClient';
 
 export const CONTACT_API_BASE_URL =
   (import.meta.env.VITE_CONTACT_API_BASE_URL ||

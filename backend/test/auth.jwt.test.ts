@@ -5,7 +5,7 @@ import {
   refreshTokenTtlMs,
   signAccessToken,
   verifyAccessToken,
-} from "./jwt";
+} from "../src/modules/auth/jwt";
 
 describe("access tokens", () => {
   it("round-trips a student payload", () => {

@@ -1,4 +1,4 @@
-import { apiClient } from '../lib/apiClient';
+import { apiClient } from './apiClient';
 import { notificationService } from './notificationService';
 
 const PROGRESS_STORAGE_KEY = '@vidya_web_chapter_progress';

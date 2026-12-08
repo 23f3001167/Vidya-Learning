@@ -1,6 +1,6 @@
 import { Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { DbService, SQL_NOW_UTC } from "../../db/db.service";
-import type { NotificationListQuery } from "./notifications.schemas";
+import type { NotificationListQuery } from "./dto/notifications.schemas";
 
 type NotificationRow = {
   id: string;

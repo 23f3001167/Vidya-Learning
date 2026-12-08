@@ -16,7 +16,7 @@ import {
   extractErrorMessage,
   getStudentMaterials,
 } from '../services/studyMaterialsService';
-import { formatFileSize } from '../lib/format';
+import { formatFileSize } from '../utils/format';
 import styles from './StudyMaterialsPage.css';
 
 const PAGE_SIZE = 8;

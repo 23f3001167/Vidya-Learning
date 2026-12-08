@@ -5,7 +5,7 @@ import {
   updateProfileSchema,
   updateSettingsSchema,
   upsertProgressSchema,
-} from "./students.schemas";
+} from "../src/modules/students/dto/students.schemas";
 
 const valid = {
   firstName: "Meera",

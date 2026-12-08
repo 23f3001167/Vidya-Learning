@@ -2,8 +2,8 @@ import { HttpException, Inject, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import bcrypt from "bcrypt";
 import { createHash, randomBytes } from "node:crypto";
-import { newId } from "../common/ids";
-import { DbService, SQL_NOW_UTC } from "../db/db.service";
+import { newId } from "../../common/ids";
+import { DbService, SQL_NOW_UTC } from "../../db/db.service";
 import { refreshTokenTtlMs, signAccessToken } from "./jwt";
 
 const normalizeEmail = (email: string) => email.trim().toLowerCase();

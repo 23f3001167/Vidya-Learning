@@ -2,7 +2,7 @@ import { Readable, Writable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { BadRequestException, PayloadTooLargeException } from "@nestjs/common";
 import { describe, expect, it } from "vitest";
-import { assertPdfMimeType, PdfInspector } from "./pdf-validation";
+import { assertPdfMimeType, PdfInspector } from "../src/modules/study-materials/pdf-validation";
 
 const sink = () =>
   new Writable({

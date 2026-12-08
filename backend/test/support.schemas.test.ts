@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   createComplaintSchema,
   updateComplaintStatusSchema,
-} from "./support.schemas";
+} from "../src/modules/support/dto/support.schemas";
 
 describe("Support schemas", () => {
   it("validates a complete valid complaint", () => {

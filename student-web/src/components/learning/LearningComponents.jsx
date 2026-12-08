@@ -20,7 +20,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { learningService, speakText, stopSpeaking } from '../../services/learningService';
-import { API_BASE_URL } from '../../lib/apiClient';
+import { API_BASE_URL } from '../../services/apiClient';
 import styles from './Learning.module.css';
 
 const EMPTY_OVERVIEW = {

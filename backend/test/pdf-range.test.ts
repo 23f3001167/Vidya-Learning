@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filenameForHeader, parseRangeHeader } from "./pdf-range";
+import { filenameForHeader, parseRangeHeader } from "../src/modules/study-materials/pdf-range";
 
 describe("PDF range parser", () => {
   it("serves the whole file when no Range header is present", () => {

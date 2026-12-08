@@ -15,14 +15,14 @@ import {
   ApiOperation,
   ApiTags,
 } from "@nestjs/swagger";
-import { JwtAuthGuard, type AuthedRequest } from "../../auth/jwt.guard";
-import { StudentRoleGuard } from "../../auth/student-role.guard";
+import { JwtAuthGuard, type AuthedRequest } from "../auth/jwt.guard";
+import { StudentRoleGuard } from "../auth/student-role.guard";
 import { ApiPathParam, ApiZodQueries } from "../../common/zod-openapi";
 import { ZodValidationPipe } from "../../common/zod-validation.pipe";
 import {
   notificationListQuerySchema,
   type NotificationListQuery,
-} from "./notifications.schemas";
+} from "./dto/notifications.schemas";
 import { NotificationsService } from "./notifications.service";
 
 @ApiTags("notifications")

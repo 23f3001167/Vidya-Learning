@@ -9,8 +9,8 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
-import { ApiZodBody } from "../common/zod-openapi";
-import { ZodValidationPipe } from "../common/zod-validation.pipe";
+import { ApiZodBody } from "../../common/zod-openapi";
+import { ZodValidationPipe } from "../../common/zod-validation.pipe";
 import { AuthService } from "./auth.service";
 import { JwtAuthGuard, type AuthedRequest } from "./jwt.guard";
 import {
@@ -18,7 +18,7 @@ import {
   refreshBodySchema,
   type LoginBody,
   type RefreshBody,
-} from "./schemas";
+} from "./dto/auth.schemas";
 
 /**
  * Student-facing auth under `/api/v1/auth`.

@@ -1,4 +1,4 @@
-import { apiClient } from '../lib/apiClient';
+import { apiClient } from './apiClient';
 
 export async function getProfile() {
   const res = await apiClient.get('/api/v1/students/me/profile');

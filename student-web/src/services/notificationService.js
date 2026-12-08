@@ -1,4 +1,4 @@
-import { apiClient } from '../lib/apiClient';
+import { apiClient } from './apiClient';
 
 const NOTIFICATIONS_STORAGE_KEY = '@vidya_web_notifications';
 

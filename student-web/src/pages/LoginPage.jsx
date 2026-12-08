@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
-import { extractErrorMessage } from '../lib/apiClient';
+import { extractErrorMessage } from '../services/apiClient';
 import { Mail, Lock, Eye, EyeOff, AlertCircle, Info, ArrowRight, ArrowLeft } from 'lucide-react';
 import styles from './LoginPage.css';
 

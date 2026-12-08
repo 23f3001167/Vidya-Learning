@@ -11,15 +11,15 @@ import {
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import type { FastifyReply } from "fastify";
-import { JwtAuthGuard, type AuthedRequest } from "../../auth/jwt.guard";
-import { StudentRoleGuard } from "../../auth/student-role.guard";
+import { JwtAuthGuard, type AuthedRequest } from "../auth/jwt.guard";
+import { StudentRoleGuard } from "../auth/student-role.guard";
 import { ZodValidationPipe } from "../../common/zod-validation.pipe";
 import { PdfViewGuard, type PdfViewRequest } from "./pdf-view.guard";
 import { filenameForHeader, parseRangeHeader } from "./pdf-range";
 import {
   studentListQuerySchema,
   type StudentListQuery,
-} from "./study-materials.schemas";
+} from "./dto/study-materials.schemas";
 import { streamFilePath, StudyMaterialsService } from "./study-materials.service";
 
 @ApiTags("study materials")

@@ -17,12 +17,12 @@ import {
 } from "@nestjs/swagger";
 import type { FastifyRequest } from "fastify";
 import { ZodValidationPipe } from "../../common/zod-validation.pipe";
-import { JwtAuthGuard, type AuthedRequest } from "../../auth/jwt.guard";
-import { verifyAccessToken } from "../../auth/jwt";
+import { JwtAuthGuard, type AuthedRequest } from "../auth/jwt.guard";
+import { verifyAccessToken } from "../auth/jwt";
 import {
   createComplaintSchema,
   type CreateComplaintInput,
-} from "./support.schemas";
+} from "./dto/support.schemas";
 import { SupportService } from "./support.service";
 
 @ApiTags("support")

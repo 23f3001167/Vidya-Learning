@@ -24,7 +24,7 @@ import type {
   UpdateProfileInput,
   UpdateSettingsInput,
   UpsertProgressInput,
-} from "./students.schemas";
+} from "./dto/students.schemas";
 
 /** Allowed avatar mime types → file extension. */
 const AVATAR_MIME_EXT: Record<string, string> = {

@@ -8,7 +8,7 @@ import type {
   ComplaintCategory,
   ComplaintStatus,
   CreateComplaintInput,
-} from "./support.schemas";
+} from "./dto/support.schemas";
 
 type ComplaintRow = {
   id: string;
