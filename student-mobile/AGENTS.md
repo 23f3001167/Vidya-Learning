@@ -1,3 +1,5 @@
+# Student Mobile Rules (`student-mobile/`)
+
 This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
 
 ## Expo has changed — do not trust your training data
@@ -14,9 +16,10 @@ Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
 
 ```bash
 npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
-npx expo start              # start the dev server
+npx expo start --lan        # start the dev server
 npx expo lint               # lint
 npx tsc --noEmit            # typecheck
+npm test                    # run unit tests
 npx expo-doctor             # diagnose dependency and config issues
 npx expo install --fix      # fix incompatible package versions
 ```
@@ -25,26 +28,16 @@ Run lint and typecheck before declaring any task done.
 
 ## Locked Tech Stack
 
-- Mobile apps use Expo + React Native with Expo Router.
+- Expo + React Native with Expo Router.
 - Approved React Native styling/UI options are NativeWind, React Native Paper, Tamagui, UI Kitten, Restyle, Gluestack UI, Dripsy, and Unistyles.
-- Backend uses **NestJS v11** with `@nestjs/platform-fastify` and `fastify` v5.
-- Backend data/auth/docs stack is PostgreSQL with **raw `pg` SQL** (no ORM), Zod, JWT, CORS, Swagger/OpenAPI, and bcrypt.
-- Student-only product surface (no admin app / admin API routes).
-- Local default: `cd backend && npm run stack` (or `node backend/scripts/start.mjs`, cross-platform macOS/Linux/Windows, **native Postgres**, no Docker). Full stack: migrate/seed + pgweb + API + student Expo. CLI: `npm --prefix backend run db:psql`.
-- Do not reintroduce Prisma, Prisma Studio, or another ORM unless the architecture is intentionally changed.
-- Repository layout consists of 3 completely standalone project folders (`student-mobile/`, `student-web/`, `backend/`), each managing its own `package.json`, `package-lock.json`, `node_modules/`, `.env`, and deployable configs.
+- Student-only product surface (no admin screens).
+- Standalone project folder: manages its own `package.json`, `package-lock.json`, `node_modules/`, `.env` (see `.env.example` for `EXPO_PUBLIC_API_URL`), and `.gitignore`.
 
 ## Navigation & Routing
 
 - Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
 - Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
 - Docs: https://docs.expo.dev/router/introduction.md
-
-## Local Development
-
-- Full stack: `cd backend && npm run stack` — native Postgres (LAN), migrate/seed with status, URL board (App/API/DB + LAN IP), pgweb `:8083`, Nest API `:4000`, interactive Expo `--lan`.
-- Standalone run per project: `cd backend && npm run dev`, `cd student-web && npm run dev`, `cd student-mobile && npx expo start --lan`.
-- Database CLI: `cd backend && npm run db:psql`. DB web UI: pgweb (not Prisma Studio).
 
 ## Rules
 
