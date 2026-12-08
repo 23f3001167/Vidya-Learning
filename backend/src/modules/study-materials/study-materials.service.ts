@@ -1,48 +1,12 @@
-import { randomUUID } from "node:crypto";
-import { createWriteStream } from "node:fs";
-import { mkdir, rename, stat, unlink } from "node:fs/promises";
-import { dirname } from "node:path";
-import type { Readable } from "node:stream";
-import { pipeline } from "node:stream/promises";
+import { stat, unlink } from "node:fs/promises";
 import {
   BadRequestException,
   Inject,
   Injectable,
   NotFoundException,
-  PayloadTooLargeException,
 } from "@nestjs/common";
 import { DbService } from "../../db/db.service";
-import { assertPdfMimeType, PdfInspector } from "./pdf-validation";
-import {
-  assertPdfFilename,
-  assertStorageKey,
-  buildStorageKey,
-  deleteFileQuietly,
-  ensureStorageDirectory,
-  maxPdfBytes,
-  newMaterialId,
-  resolveStoragePath,
-  sanitizeOriginalFilename,
-  tempFilePathFor,
-} from "./pdf-storage";
-import type {
-  AdminListQuery,
-  UpdateStudyMaterialInput,
-  UploadStudyMaterialInput,
-} from "./study-materials.schemas";
-
-type UploadFile = {
-  mimetype: string;
-  filename: string;
-  file: Readable & { truncated?: boolean };
-};
-
-type SubjectRow = {
-  id: string;
-  name: string;
-  classId: string;
-  grade: number;
-};
+import { assertStorageKey, resolveStoragePath } from "./pdf-storage";
 
 type MaterialRow = {
   id: string;
@@ -59,8 +23,6 @@ type MaterialRow = {
   grade: number;
   className: string;
 };
-
-type DetailRow = MaterialRow & { checksum: string; storageKey: string };
 
 type StreamRow = {
   originalFilename: string;
@@ -85,27 +47,8 @@ const MATERIAL_FROM = `
   JOIN "Subject" s ON s.id = sm.subject_id
   JOIN "SchoolClass" sc ON sc.id = s."classId"`;
 
-const DETAIL_COLUMNS = `${MATERIAL_COLUMNS}, sm.checksum, sm.storage_key AS "storageKey"`;
-
 const toIso = (value: Date | string): string =>
   value instanceof Date ? value.toISOString() : String(value);
-
-const toAdminDto = (row: MaterialRow) => ({
-  id: row.id,
-  title: row.title,
-  originalFilename: row.originalFilename,
-  mimeType: row.mimeType,
-  fileSize: Number(row.fileSize),
-  isActive: row.isActive,
-  createdAt: toIso(row.createdAt),
-  updatedAt: toIso(row.updatedAt),
-  classId: row.classId,
-  grade: row.grade,
-  className: row.className,
-  subjectId: row.subjectId,
-  subjectName: row.subjectName,
-  viewUrl: `/api/study-materials/${row.id}/view`,
-});
 
 const toStudentDto = (row: MaterialRow) => ({
   id: row.id,
@@ -121,235 +64,6 @@ const toStudentDto = (row: MaterialRow) => ({
 @Injectable()
 export class StudyMaterialsService {
   constructor(@Inject(DbService) private readonly db: DbService) {}
-
-  // ------------------------------------------------------------- classes --
-
-  async listClasses() {
-    const { rows } = await this.db.query<{ id: string; grade: number; title: string }>(
-      `SELECT "id", "grade", "title" FROM "SchoolClass" ORDER BY "grade" ASC, "id" ASC`
-    );
-    return rows.map((row) => ({ id: row.id, grade: row.grade, title: row.title }));
-  }
-
-  async listSubjects(classId: string) {
-    const { rows } = await this.db.query<{ id: string; name: string }>(
-      `SELECT "id", "name" FROM "Subject" WHERE "classId" = $1 ORDER BY "order" ASC, "id" ASC`,
-      [classId]
-    );
-    return rows.map((row) => ({ id: row.id, name: row.name }));
-  }
-
-  private async findSubject(classId: string, subjectId: string): Promise<SubjectRow> {
-    const row = await this.db.queryOne<SubjectRow>(
-      `SELECT s."id", s."name", s."classId", sc."grade"
-         FROM "Subject" s
-         JOIN "SchoolClass" sc ON sc."id" = s."classId"
-        WHERE s."id" = $1 AND sc."id" = $2`,
-      [subjectId, classId]
-    );
-    if (!row) {
-      throw new BadRequestException({ error: "Subject does not belong to the selected class" });
-    }
-    return row;
-  }
-
-  private async findDetailRow(id: string): Promise<DetailRow> {
-    const row = await this.db.queryOne<DetailRow>(
-      `SELECT ${DETAIL_COLUMNS} ${MATERIAL_FROM} WHERE sm."id" = $1`,
-      [id]
-    );
-    if (!row) throw new NotFoundException({ error: "Study material not found" });
-    return row;
-  }
-
-  private adminFilters(query: AdminListQuery): { sql: string; params: unknown[] } {
-    const conditions: string[] = [];
-    const params: unknown[] = [];
-    const classId = query.class_id ?? query.classId;
-    const subjectId = query.subject_id ?? query.subjectId;
-
-    if (classId) {
-      params.push(classId);
-      conditions.push(`s."classId" = $${params.length}`);
-    }
-    if (subjectId) {
-      params.push(subjectId);
-      conditions.push(`sm.subject_id = $${params.length}`);
-    }
-    if (query.search) {
-      // Literal search: wildcard characters from the client must stay literal.
-      params.push(`%${query.search.replace(/[\\%_]/g, "")}%`);
-      conditions.push(
-        `(sm.title ILIKE $${params.length} OR sm.original_filename ILIKE $${params.length})`
-      );
-    }
-    return { sql: conditions.length ? ` WHERE ${conditions.join(" AND ")}` : "", params };
-  }
-
-  // --------------------------------------------------------------- admin --
-
-  async listAdmin(query: AdminListQuery) {
-    const { sql, params } = this.adminFilters(query);
-    const limit = query.limit ?? 20;
-    const page = query.page ?? 1;
-    const offset = (page - 1) * limit;
-
-    const [{ rows: totalRows }, { rows }] = await Promise.all([
-      this.db.query<{ count: number }>(`SELECT COUNT(*)::int AS count ${MATERIAL_FROM}${sql}`, params),
-      this.db.query<MaterialRow>(
-        `SELECT ${MATERIAL_COLUMNS} ${MATERIAL_FROM}${sql}
-          ORDER BY sm.created_at DESC, sm.id DESC
-          LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
-        [...params, limit, offset]
-      ),
-    ]);
-
-    return {
-      items: rows.map(toAdminDto),
-      total: totalRows[0]?.count ?? 0,
-      page,
-      limit,
-      pages: Math.max(1, Math.ceil((totalRows[0]?.count ?? 0) / limit)),
-    };
-  }
-
-  async getAdmin(id: string) {
-    const row = await this.findDetailRow(id);
-    return {
-      ...toAdminDto(row),
-      checksum: row.checksum,
-      storedFilename: `${row.id}.pdf`,
-      storageKey: row.storageKey,
-    };
-  }
-
-  async create(input: UploadStudyMaterialInput, upload: UploadFile) {
-    const subject = await this.findSubject(input.class_id, input.subject_id);
-    assertPdfMimeType(upload.mimetype);
-    const originalFilename = sanitizeOriginalFilename(upload.filename);
-    assertPdfFilename(originalFilename);
-
-    const id = newMaterialId();
-    const storageKey = buildStorageKey(subject.grade, subject.name, id);
-    const finalPath = resolveStoragePath(storageKey);
-    await ensureStorageDirectory(finalPath);
-    const tempPath = tempFilePathFor(finalPath);
-    const inspector = new PdfInspector(maxPdfBytes());
-    let published = false;
-
-    try {
-      await pipeline(upload.file, inspector, createWriteStream(tempPath, { flags: "wx" }));
-      if (upload.file.truncated) {
-        throw new PayloadTooLargeException({
-          error: `PDF exceeds the maximum allowed size of ${Math.floor(maxPdfBytes() / (1024 * 1024))} MB`,
-        });
-      }
-      inspector.assertValidPdf();
-
-      // Atomic publish: readers never see a partially written PDF.
-      await rename(tempPath, finalPath);
-      published = true;
-
-      await this.db.query(
-        `INSERT INTO study_materials
-           ("id", "subject_id", "title", "original_filename", "stored_filename",
-            "storage_key", "mime_type", "file_size", "checksum")
-         VALUES ($1, $2, $3, $4, $5, $6, 'application/pdf', $7, $8)`,
-        [id, subject.id, input.title, originalFilename, id, storageKey, inspector.bytesWritten, inspector.checksum]
-      );
-      const row = await this.findDetailRow(id);
-      return toAdminDto(row);
-    } catch (error) {
-      // No orphaned files: either the temp file or the just-published file is removed.
-      await deleteFileQuietly(published ? finalPath : tempPath);
-      throw error;
-    }
-  }
-
-  async update(id: string, input: UpdateStudyMaterialInput) {
-    const current = await this.findDetailRow(id);
-    const nextSubjectId = input.subject_id ?? input.subjectId;
-    const rawActive = input.is_active ?? input.isActive;
-    const isActive =
-      typeof rawActive === "boolean"
-        ? rawActive
-        : rawActive === undefined
-          ? undefined
-          : rawActive === "true" || rawActive === "1";
-
-    let nextStorageKey = current.storageKey;
-    let move: { from: string; to: string } | null = null;
-
-    if (nextSubjectId && nextSubjectId !== current.subjectId) {
-      // Subject reassignment stays within the material's class.
-      const subject = await this.findSubject(current.classId, nextSubjectId);
-      nextStorageKey = buildStorageKey(subject.grade, subject.name, id);
-      const from = resolveStoragePath(current.storageKey);
-      const to = resolveStoragePath(nextStorageKey);
-      if (from !== to) {
-        await mkdir(dirname(to), { recursive: true });
-        await rename(from, to);
-        move = { from, to };
-      }
-    }
-
-    const sets: string[] = [];
-    const params: unknown[] = [];
-    const add = (fragment: string, value: unknown) => {
-      sets.push(fragment.replace("$N", `$${params.length + 1}`));
-      params.push(value);
-    };
-
-    if (input.title !== undefined) add(`title = $N`, input.title);
-    if (nextSubjectId !== undefined) add(`subject_id = $N`, nextSubjectId);
-    if (isActive !== undefined) add(`is_active = $N`, isActive);
-    if (move) add(`storage_key = $N`, nextStorageKey);
-    if (sets.length === 0) return this.getAdmin(id);
-
-    sets.push(`updated_at = NOW()`);
-    params.push(id);
-
-    try {
-      const result = await this.db.query(
-        `UPDATE study_materials SET ${sets.join(", ")} WHERE id = $${params.length}`,
-        params
-      );
-      if (result.rowCount === 0) throw new NotFoundException({ error: "Study material not found" });
-    } catch (error) {
-      if (move) await rename(move.to, move.from).catch(() => undefined);
-      throw error;
-    }
-
-    return this.getAdmin(id);
-  }
-
-  async delete(id: string) {
-    const row = await this.findDetailRow(id);
-    const filePath = resolveStoragePath(row.storageKey);
-    const trashPath = `${filePath}.deleting-${randomUUID()}`;
-
-    // Move aside first: a failed DB delete can be rolled back by moving it back.
-    const moved = await rename(filePath, trashPath)
-      .then(() => true)
-      .catch((error: NodeJS.ErrnoException) => {
-        if (error.code === "ENOENT") return false; // already missing: still clean the record
-        throw error;
-      });
-    try {
-      const result = await this.db.query(`DELETE FROM study_materials WHERE id = $1`, [id]);
-      if (result.rowCount === 0) {
-        if (moved) await rename(trashPath, filePath).catch(() => undefined);
-        throw new NotFoundException({ error: "Study material not found" });
-      }
-    } catch (error) {
-      if (moved) await rename(trashPath, filePath).catch(() => undefined);
-      throw error;
-    }
-    if (moved) await deleteFileQuietly(trashPath);
-    return { success: true };
-  }
-
-  // ------------------------------------------------------------- student --
 
   async listForStudent(
     classId: string,
@@ -402,7 +116,7 @@ export class StudyMaterialsService {
   }
 
   /** Returns trusted metadata for streaming; never a filesystem path. */
-  async getForStreaming(id: string, userId: string | null, isAdmin: boolean): Promise<{
+  async getForStreaming(id: string, userId: string | null): Promise<{
     storageKey: string;
     originalFilename: string;
     mimeType: string;
@@ -423,7 +137,7 @@ export class StudyMaterialsService {
     if (!row) throw new NotFoundException({ error: "Study material not found" });
 
     assertStorageKey(row.storageKey);
-    if (!isAdmin && row.activeClassId !== row.classId) {
+    if (row.activeClassId !== row.classId) {
       throw new BadRequestException({ error: "This material is not available for your class" });
     }
 

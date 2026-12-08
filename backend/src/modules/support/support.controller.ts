@@ -4,7 +4,6 @@ import {
   Get,
   Inject,
   Param,
-  Patch,
   Post,
   Req,
   UseGuards,
@@ -14,19 +13,15 @@ import {
   ApiOperation,
   ApiTags,
   ApiBody,
-  ApiSecurity,
   ApiBearerAuth,
 } from "@nestjs/swagger";
 import type { FastifyRequest } from "fastify";
 import { ZodValidationPipe } from "../../common/zod-validation.pipe";
 import { JwtAuthGuard, type AuthedRequest } from "../../auth/jwt.guard";
 import { verifyAccessToken } from "../../auth/jwt";
-import { AdminTokenGuard } from "./admin-token.guard";
 import {
   createComplaintSchema,
-  updateComplaintStatusSchema,
   type CreateComplaintInput,
-  type UpdateComplaintStatusInput,
 } from "./support.schemas";
 import { SupportService } from "./support.service";
 
@@ -121,25 +116,5 @@ export class SupportController {
   @ApiOperation({ summary: "Lookup complaint by ticket reference" })
   getByRef(@Param("ticketRef") ticketRef: string) {
     return this.support.getByRef(ticketRef);
-  }
-
-  @Get("complaints")
-  @UseGuards(AdminTokenGuard)
-  @ApiOperation({ summary: "List latest complaints (support admin endpoint)" })
-  @ApiSecurity("x-admin-token")
-  list() {
-    return this.support.listLatest();
-  }
-
-  @Patch("complaints/:ticketRef/status")
-  @UseGuards(AdminTokenGuard)
-  @ApiOperation({ summary: "Update complaint status (support admin endpoint)" })
-  @ApiSecurity("x-admin-token")
-  updateStatus(
-    @Param("ticketRef") ticketRef: string,
-    @Body(new ZodValidationPipe(updateComplaintStatusSchema))
-    body: UpdateComplaintStatusInput
-  ) {
-    return this.support.updateStatus(ticketRef, body.status);
   }
 }

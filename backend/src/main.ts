@@ -38,8 +38,6 @@ async function bootstrap() {
       "Authorization",
       "Accept",
       "Range",
-      "x-admin-token",
-      "x-teacher-id",
     ],
   });
 

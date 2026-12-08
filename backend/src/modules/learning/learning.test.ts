@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  adminDoubtListQuerySchema,
-  createAssignmentSchema,
   createDoubtSchema,
   recordSessionSchema,
   submitAssignmentSchema,
@@ -34,20 +32,9 @@ describe("Learning schemas", () => {
     expect(createDoubtSchema.safeParse({ question: "help" }).success).toBe(false);
   });
 
-  it("validates teacher assignments and task submissions", () => {
-    const assignment = createAssignmentSchema.safeParse({
-      title: "Chapter 1 practice",
-      classId: "class-10",
-      dueAt: "2026-12-01T18:00:00.000Z",
-    });
-    expect(assignment.success).toBe(true);
+  it("validates task submissions", () => {
     expect(submitAssignmentSchema.safeParse({ note: "Completed all questions" }).success).toBe(true);
     expect(submitAssignmentSchema.safeParse({ note: "" }).success).toBe(false);
-  });
-
-  it("only allows known doubt statuses in the admin filter", () => {
-    expect(adminDoubtListQuerySchema.safeParse({ status: "escalated" }).success).toBe(true);
-    expect(adminDoubtListQuerySchema.safeParse({ status: "unknown" }).success).toBe(false);
   });
 });
 

@@ -11,14 +11,11 @@ import { isStudent } from "../../auth/roles";
 
 export type PdfViewRequest = FastifyRequest & {
   user?: JwtPayload;
-  pdfAdmin?: boolean;
 };
 
 /**
  * PDF viewers cannot send Authorization headers on <iframe>/<embed> requests,
- * so this guard also accepts a short-lived access token as `access_token`.
- * The existing support admin token (`x-admin-token` or `admin_token`) is also
- * accepted so admins can preview uploads from the management screen.
+ * so this guard also accepts a short-lived student access token as `access_token`.
  */
 @Injectable()
 export class PdfViewGuard implements CanActivate {
@@ -42,17 +39,8 @@ export class PdfViewGuard implements CanActivate {
           return true;
         }
       } catch {
-        // fall through to the admin token check
+        // invalid or expired token
       }
-    }
-
-    const adminToken =
-      (req.headers["x-admin-token"] as string | undefined) ??
-      (typeof query?.admin_token === "string" ? query.admin_token : undefined);
-    const expected = (process.env.ADMIN_TOKEN || "vidya-admin-secret").trim();
-    if (adminToken && adminToken === expected) {
-      req.pdfAdmin = true;
-      return true;
     }
 
     throw new UnauthorizedException({ error: "Unauthorized" });

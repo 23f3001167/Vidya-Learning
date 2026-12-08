@@ -424,11 +424,7 @@ function writeEnv(lanIp, lanHost) {
     ].join("\n")
   );
 
-  const mobileDir = existsSync(join(ROOT, "apps/student-mobile"))
-    ? join(ROOT, "apps/student-mobile")
-    : existsSync(join(ROOT, "mobile-frontend"))
-    ? join(ROOT, "mobile-frontend")
-    : join(ROOT, "frontend");
+  const mobileDir = join(ROOT, "student-mobile");
   mkdirSync(mobileDir, { recursive: true });
   writeFileSync(
     join(mobileDir, ".env"),
@@ -460,34 +456,34 @@ function writeEnv(lanIp, lanHost) {
   process.env.REACT_NATIVE_PACKAGER_HOSTNAME = lanIp;
   process.env.EXPO_NO_TELEMETRY = "1";
   delete process.env.SMTP_HOST;
-  ok("Wrote .env + frontend/.env(.local)");
+  ok("Wrote .env + student-mobile/.env(.local)");
 }
 
 function ensureDeps() {
-  if (!have("pnpm")) {
-    throw new Error(
-      "pnpm is required. Run: corepack enable && corepack prepare pnpm@8.15.8 --activate"
-    );
+  for (const dir of ["backend", "student-mobile", "student-web"]) {
+    const target = join(ROOT, dir);
+    if (!existsSync(target)) continue;
+    if (!existsSync(join(target, "node_modules"))) {
+      console.log(`  Installing ${dir} dependencies…`);
+      sh("npm", ["install"], { cwd: target, stdio: "inherit", shell: IS_WIN });
+      ok(`${dir} dependencies installed`);
+    }
   }
-  if (!existsSync(join(ROOT, "node_modules"))) {
-    console.log("  Installing dependencies…");
-    sh("pnpm", ["install"], { stdio: "inherit", shell: IS_WIN });
-    ok("Dependencies installed");
-  } else {
-    ok("Dependencies present");
-  }
+  ok("All project dependencies present");
 }
 
 function migrateAndSeed() {
   console.log("  Migrating…");
-  sh("pnpm", ["--dir", "backend/db", "migrate"], {
+  sh("npm", ["run", "db:migrate"], {
+    cwd: join(ROOT, "backend"),
     stdio: "inherit",
     shell: IS_WIN,
   });
   ok("Migrations applied");
 
   console.log("  Seeding demo data…");
-  sh("pnpm", ["--dir", "backend/db", "seed"], {
+  sh("npm", ["run", "db:seed"], {
+    cwd: join(ROOT, "backend"),
     stdio: "inherit",
     shell: IS_WIN,
   });
@@ -519,9 +515,9 @@ function pipeLabeled(child, label) {
   child.stderr?.on("data", (c) => tag(c, process.stderr));
 }
 
-function spawnProc(label, cmd, args, { inheritStdio = false } = {}) {
+function spawnProc(label, cmd, args, { inheritStdio = false, cwd = ROOT } = {}) {
   const child = spawn(cmd, args, {
-    cwd: ROOT,
+    cwd,
     env: process.env,
     stdio: inheritStdio ? "inherit" : ["ignore", "pipe", "pipe"],
     shell: IS_WIN,
@@ -591,11 +587,7 @@ function writeAppEnv(lanIp) {
     process.env.NEXT_PUBLIC_API_URL ||
     `http://${lanIp}:${API_PORT}`;
 
-  const mobileDir = existsSync(join(ROOT, "apps/student-mobile"))
-    ? join(ROOT, "apps/student-mobile")
-    : existsSync(join(ROOT, "mobile-frontend"))
-    ? join(ROOT, "mobile-frontend")
-    : join(ROOT, "frontend");
+  const mobileDir = join(ROOT, "student-mobile");
   mkdirSync(mobileDir, { recursive: true });
   writeFileSync(
     join(mobileDir, ".env"),
@@ -617,7 +609,7 @@ function writeAppEnv(lanIp) {
   process.env.EXPO_PUBLIC_API_URL = apiUrl;
   process.env.REACT_NATIVE_PACKAGER_HOSTNAME = lanIp;
   process.env.EXPO_NO_TELEMETRY = "1";
-  ok("Wrote frontend/.env(.local)");
+  ok("Wrote student-mobile/.env(.local)");
   return apiUrl;
 }
 
@@ -642,25 +634,17 @@ ${line("API (env)", apiUrl)}
 
 function startExpo() {
   console.log("  Starting Expo…\n");
-  const mobileDirName = existsSync(join(ROOT, "apps/student-mobile"))
-    ? "apps/student-mobile"
-    : existsSync(join(ROOT, "mobile-frontend"))
-    ? "mobile-frontend"
-    : "frontend";
   spawnProc(
     "expo",
-    "pnpm",
+    "npx",
     [
-      "--dir",
-      mobileDirName,
-      "exec",
       "expo",
       "start",
       "--lan",
       "--port",
       String(EXPO_PORT),
     ],
-    { inheritStdio: true }
+    { inheritStdio: true, cwd: join(ROOT, "student-mobile") }
   );
 }
 
@@ -706,7 +690,6 @@ ${line("DB (local)", u.dbLocal)}
 ${pgweb ? `${line("DB UI", u.pgwebLan)}\n${line("DB UI local", u.pgwebLocal)}` : line("DB UI", "(pgweb not installed)")}
 │
 ${line("Student", "student@vidya.test / StudentDemo1!")}
-${line("Admin", "admin@vidya.test / AdminDemo1!")}
 ${line("psql", "npm run db:psql")}
 └─────────────────────────────────────────────────────────────
 `);
@@ -735,7 +718,7 @@ async function startServices(lanIp, lanHost) {
   const hasPgweb = ensurePgweb();
 
   console.log("  Starting API…");
-  spawnProc("api", "pnpm", ["--dir", "backend", "dev"]);
+  spawnProc("api", "npm", ["run", "dev"], { cwd: join(ROOT, "backend") });
 
   if (hasPgweb) {
     console.log("  Starting pgweb…");

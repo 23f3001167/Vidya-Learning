@@ -19,28 +19,6 @@ export const submitAssignmentSchema = z.object({
 });
 export type SubmitAssignmentInput = z.infer<typeof submitAssignmentSchema>;
 
-export const createAssignmentSchema = z.object({
-  title: z.string().trim().min(4, "Title must have at least 4 characters").max(180),
-  description: z.string().trim().max(5000).optional().default(""),
-  classId: z.string().trim().min(1, "Choose a class"),
-  subjectId: z.string().trim().min(1).optional().or(z.literal("")),
-  chapterId: z.string().trim().min(1).optional().or(z.literal("")),
-  dueAt: z.string().trim().min(1, "Choose a due date"),
-  status: z.enum(ASSIGNMENT_STATUSES).optional().default("published"),
-});
-export type CreateAssignmentInput = z.infer<typeof createAssignmentSchema>;
-
-export const updateDoubtSchema = z.object({
-  status: z.enum(DOUBT_STATUSES),
-  teacherNote: z.string().trim().max(5000).optional().default(""),
-});
-export type UpdateDoubtInput = z.infer<typeof updateDoubtSchema>;
-
-export const adminDoubtListQuerySchema = z.object({
-  status: z.enum(DOUBT_STATUSES).optional(),
-});
-export type AdminDoubtListQuery = z.infer<typeof adminDoubtListQuerySchema>;
-
 /** Multipart fields arrive as strings; the controller normalises them before this parse. */
 export const createDoubtSchema = z.object({
   question: z.string().trim().min(8, "Describe your doubt in at least 8 characters").max(500),

@@ -1,22 +1,22 @@
 FROM node:22-slim AS dev
 
-ENV PNPM_HOME="/pnpm"
-ENV PATH="$PNPM_HOME:$PATH"
-
 WORKDIR /app
 
 RUN apt-get update \
   && apt-get install -y --no-install-recommends openssl ca-certificates \
-  && corepack enable \
   && rm -rf /var/lib/apt/lists/*
 
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json tsconfig.json tsconfig.base.json ./
-COPY student ./student
-COPY admin ./admin
+COPY package.json ./
+COPY backend/package*.json ./backend/
+COPY student-web/package*.json ./student-web/
+COPY student-mobile/package*.json ./student-mobile/
+
+RUN npm --prefix backend install && npm --prefix student-web install && npm --prefix student-mobile install
+
 COPY backend ./backend
+COPY student-web ./student-web
+COPY student-mobile ./student-mobile
 
-RUN pnpm install --frozen-lockfile --network-concurrency=1 --child-concurrency=1
+EXPOSE 4000 5174 8081
 
-EXPOSE 4000 5173 5175 8081
-
-CMD ["pnpm", "dev:api"]
+CMD ["npm", "--prefix", "backend", "run", "dev"]

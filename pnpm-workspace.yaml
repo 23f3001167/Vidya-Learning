@@ -1,8 +1,0 @@
-packages:
-  - "apps/student-mobile"
-  - "apps/student-web"
-  - "apps/admin-web"
-  - "apps/admin-mobile"
-  - "backend"
-  - "backend/db"
-  - "packages/*"

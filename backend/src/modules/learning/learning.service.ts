@@ -17,7 +17,6 @@ import { clientQuery, DbService, SQL_NOW_UTC } from "../../db/db.service";
 import { doubtsDir, UPLOADS_URL_PREFIX } from "../../common/uploads";
 import type {
   AssignmentStatus,
-  CreateAssignmentInput,
   CreateDoubtInput,
   DoubtStatus,
   RecordSessionInput,
@@ -106,13 +105,6 @@ const DOUBT_RETURN_COLUMNS = `
   "photo_url" AS "photoUrl", "status", "teacher_note" AS "teacherNote",
   "escalated_at" AS "escalatedAt", "answered_at" AS "answeredAt",
   "created_at" AS "createdAt", "updated_at" AS "updatedAt"`;
-
-const ADMIN_DOUBT_SELECT = `
-  SELECT ${DOUBT_COLUMNS}, u."name" AS "studentName", u."email" AS "studentEmail",
-         s."name" AS "subjectName"
-    FROM learning_doubts d
-    JOIN "User" u ON u."id" = d."user_id"
-    LEFT JOIN "Subject" s ON s."id" = d."subject_id"`;
 
 const ASSIGNMENT_COLUMNS = `
   a."id", a."title", a."description", a."class_id" AS "classId",
@@ -558,107 +550,5 @@ export class LearningService {
 
     if (!gamification) throw new BadRequestException({ error: "Could not record session" });
     return { success: true, newBadges, gamification: await this.getGamification(userId) };
-  }
-
-  // --------------------------------------------------------- teacher desk --
-
-  async adminOverview() {
-    const [doubts, assignments, submissions] = await Promise.all([
-      this.db.queryOne<{
-        total: number;
-        open: number;
-        escalated: number;
-        answered: number;
-      }>(
-        `SELECT COUNT(*)::int AS "total",
-                COUNT(*) FILTER (WHERE "status" = 'open')::int AS "open",
-                COUNT(*) FILTER (WHERE "status" = 'escalated')::int AS "escalated",
-                COUNT(*) FILTER (WHERE "status" IN ('answered', 'resolved'))::int AS "answered"
-           FROM learning_doubts`
-      ),
-      this.db.queryOne<{ total: number; published: number }>(
-        `SELECT COUNT(*)::int AS "total",
-                COUNT(*) FILTER (WHERE "status" = 'published')::int AS "published"
-           FROM learning_assignments`
-      ),
-      this.db.queryOne<{ total: number; submitted: number; late: number }>(
-        `SELECT COUNT(*)::int AS "total",
-                COUNT(*) FILTER (WHERE "status" IN ('submitted', 'graded'))::int AS "submitted",
-                COUNT(*) FILTER (WHERE "status" = 'late')::int AS "late"
-           FROM learning_assignment_submissions`
-      ),
-    ]);
-    return {
-      doubts: doubts ?? { total: 0, open: 0, escalated: 0, answered: 0 },
-      assignments: assignments ?? { total: 0, published: 0 },
-      submissions: submissions ?? { total: 0, submitted: 0, late: 0 },
-    };
-  }
-
-  async adminListDoubts(status?: DoubtStatus) {
-    const { rows } = await this.db.query<DoubtRow>(
-      `${ADMIN_DOUBT_SELECT}
-        WHERE $1::text IS NULL OR d."status" = $1
-        ORDER BY
-          CASE d."status" WHEN 'escalated' THEN 0 ELSE 1 END,
-          d."created_at" DESC`,
-      [status ?? null]
-    );
-    return rows.map(toDoubtDto);
-  }
-
-  async adminUpdateDoubt(id: string, status: DoubtStatus, teacherNote: string) {
-    const row = await this.db.queryOne<DoubtRow>(
-      `UPDATE learning_doubts
-          SET "status" = $2,
-              "teacher_note" = CASE WHEN $3 = '' THEN "teacher_note" ELSE $3 END,
-              "answered_at" = CASE WHEN $2 IN ('answered', 'resolved') THEN ${SQL_NOW_UTC} ELSE "answered_at" END,
-              "updated_at" = ${SQL_NOW_UTC}
-        WHERE "id" = $1
-        RETURNING ${DOUBT_RETURN_COLUMNS}`,
-      [id, status, teacherNote]
-    );
-    if (!row) throw new NotFoundException({ error: "Doubt not found" });
-    return { doubt: toDoubtDto(row) };
-  }
-
-  async adminCreateAssignment(teacherId: string, input: CreateAssignmentInput) {
-    const dueAt = new Date(input.dueAt);
-    if (Number.isNaN(dueAt.getTime())) {
-      throw new BadRequestException({ error: "Enter a valid due date" });
-    }
-    const row = await this.db.queryOne<AssignmentRow>(
-      `INSERT INTO learning_assignments
-         ("id", "teacher_id", "class_id", "subject_id", "chapter_id", "title",
-          "description", "due_at", "status")
-       VALUES ($1, $2, $3, NULLIF($4, ''), NULLIF($5, ''), $6, $7, $8::timestamp, $9)
-       RETURNING ${ASSIGNMENT_RETURN_COLUMNS}`,
-      [
-        newId(),
-        teacherId,
-        input.classId,
-        input.subjectId || null,
-        input.chapterId || null,
-        input.title,
-        input.description || "",
-        dueAt.toISOString(),
-        input.status,
-      ]
-    );
-    return { assignment: row };
-  }
-
-  async adminListAssignments() {
-    const { rows } = await this.db.query<AssignmentRow>(
-      `SELECT ${ASSIGNMENT_COLUMNS},
-              COUNT(sub."id")::int AS "submissionCount"
-         FROM learning_assignments a
-         LEFT JOIN "Subject" s ON s."id" = a."subject_id"
-         LEFT JOIN "SchoolClass" sc ON sc."id" = a."class_id"
-         LEFT JOIN learning_assignment_submissions sub ON sub."assignment_id" = a."id"
-        GROUP BY a."id", s."name", sc."title"
-        ORDER BY a."due_at" ASC`
-    );
-    return rows;
   }
 }

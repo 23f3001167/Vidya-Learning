@@ -1,78 +1,57 @@
-# vidya-learning-app
+# Vidya Learning Platform
 
-Student learning platform monorepo: Expo mobile app + React web apps + NestJS (Fastify) API on Postgres.
-
-## Monorepo layout (blueprint-aligned)
+Student learning platform separated into 3 standalone project folders (each with its own `package.json`, dependencies, and `node_modules/`):
 
 ```text
-vidya-learning-app/
-├── apps/                             # User-facing client applications
-│   ├── student-web/                  # Student web app (React + Vite)
-│   ├── student-mobile/               # Student mobile app (React Native / Expo)
-│   ├── admin-web/                    # Admin dashboard (React + Vite)
-│   └── admin-mobile/                 # Admin mobile app (React Native / Expo)
-├── backend/                          # Unified API server (NestJS + Fastify)
-│   ├── src/                          # main.ts, app.module.ts, common/, modules/, auth/, db/
-│   ├── db/                           # SQL migrations + seed (workspace: @vidya/db)
-│   └── scripts/                      # local start/db helper scripts
-├── packages/                         # Shared code (reserved / future)
-│   └── shared-types/                 # Shared TypeScript types/contracts placeholder
-├── docs/                             # Onboarding & architecture guides
-├── .env.example                      # Template of required env variables (NO secrets)
-├── docker-compose.yml                # Local Postgres + API + web stack
-├── package.json                      # Root scripts: start, dev, lint, typecheck, test, build
-└── README.md
+Vidya/
+├── student-mobile/    # Expo / React Native student mobile app
+├── student-web/       # React + Vite student web app
+└── backend/           # NestJS 11 + Fastify 5 API & PostgreSQL engine (db/)
 ```
 
-## Features
+## Quick Start (Full Stack)
 
-- Student app: **Home**, **Learn**, **Profile**, **Notifications** (plus tasks/progress/curriculum flows)
-- Admin: dashboard, students, notifications, support desk, study materials
-- API: JWT auth, Zod validation, raw `pg` SQL, Swagger at `/docs`
-
-More: [docs/architecture.md](docs/architecture.md), [docs/api-guide.md](docs/api-guide.md), [docs/setup.md](docs/setup.md), [docs/tech-stack.md](docs/tech-stack.md), [docs/repo-structure.md](docs/repo-structure.md)
-
-## Stack
-
-Expo + React Native · NestJS on Fastify · Postgres + raw SQL (`pg`) · pnpm workspaces + turbo
-
-## Run locally (single command)
-
-Works on **macOS, Linux, and Windows** (Node 22.12+, pnpm 8, native PostgreSQL — no Docker).
+Works on **macOS, Linux, and Windows** (Node 22.12+, native PostgreSQL):
 
 ```bash
-npm start              # full stack: Postgres + migrate/seed + API + Expo + pgweb
-npm run start:app      # student Expo only (uses API URL from existing .env)
+npm start
 ```
 
-`npm start` auto-detects your Wi‑Fi IP, runs migrate + seed (with status steps), writes `.env` + `apps/student-mobile/.env` / `.env.local`, and prints a URL board (LAN IP + localhost) for App / API / Docs / Database / DB UI. The Expo terminal stays interactive (QR + `i` / `a` / `w` / `r`).
+This bootstraps PostgreSQL, runs migrations and seed data, starts the backend API (`http://localhost:4000`), and launches `student-mobile` Expo.
 
-**Postgres (one-time):**
-- macOS: `brew install postgresql@17` (also auto-installed by `npm start` when Homebrew is present)
-- Linux: `sudo apt install postgresql postgresql-contrib` (or distro equivalent)
-- Windows: [PostgreSQL installer](https://www.postgresql.org/download/windows/) — add `bin` to PATH. If bootstrap needs the `postgres` superuser password, set `VIDYA_PG_SUPER_PASSWORD`.
+## Running Each Project Independently
 
+### 1. `backend/`
 ```bash
-npm run db:psql     # interactive psql on this machine
+cd backend
+npm install
+npm run db:migrate
+npm run db:seed
+npm run dev          # API on http://localhost:4000 (Swagger at /docs)
 ```
 
-Login: `student@vidya.test` / `StudentDemo1!`
-
-On Apple networks, share URLs often use `YourMac.local` (Bonjour) so teammates never type an IP.
-
-## Tests
-
+### 2. `student-web/`
 ```bash
-pnpm typecheck
-pnpm lint
-pnpm test
-pnpm build
+cd student-web
+npm install
+npm run dev          # Vite dev server on http://localhost:5174
 ```
 
-## Env
+### 3. `student-mobile/`
+```bash
+cd student-mobile
+npm install
+npx expo start --lan
+```
 
-`npm start` writes `.env` with your LAN IP. See `.env.example`.
+## Demo Student Login
+- **Email:** `student@vidya.test`
+- **Password:** `StudentDemo1!`
 
-## License
-
-[MIT](LICENSE)
+## Verification Commands
+```bash
+npm run typecheck    # Typecheck backend + student-mobile
+npm test             # Run backend + student-mobile tests
+npm run build        # Build backend + student-web
+npm run lint         # Lint student-mobile
+```

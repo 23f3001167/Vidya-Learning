@@ -58,8 +58,7 @@ export class StudentStudyMaterialsController {
   ) {
     const material = await this.materials.getForStreaming(
       id,
-      req.user?.sub ?? null,
-      !!req.pdfAdmin
+      req.user?.sub ?? null
     );
     const filePath = streamFilePath(material.storageKey);
     const range = parseRangeHeader(req.headers.range, material.fileSize);
