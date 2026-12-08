@@ -10,7 +10,11 @@
     "test": "vitest run --passWithNoTests",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p db/tsconfig.json --noEmit",
     "db:migrate": "tsx db/sql/migrate.ts",
-    "db:seed": "tsx db/sql/seed.ts"
+    "db:seed": "tsx db/sql/seed.ts",
+    "db:psql": "node scripts/db-psql.mjs",
+    "db:web": "node scripts/db-web.mjs",
+    "stack": "node scripts/start.mjs",
+    "ngrok": "node scripts/backend-ngrok.mjs"
   },
   "dependencies": {
     "@fastify/multipart": "^10.1.6",

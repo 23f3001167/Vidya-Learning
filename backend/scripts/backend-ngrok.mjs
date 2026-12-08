@@ -32,6 +32,8 @@ function loadEnvFile(path) {
   }
 }
 
+loadEnvFile(join(ROOT, "backend", ".env"));
+loadEnvFile(join(ROOT, "backend", ".env.local"));
 loadEnvFile(join(ROOT, ".env"));
 loadEnvFile(join(ROOT, ".env.local"));
 
@@ -66,8 +68,8 @@ async function ensureApi() {
     return null;
   }
   console.log(`  Starting API on :${API_PORT}…`);
-  const child = spawn("pnpm", ["--dir", "backend", "dev"], {
-    cwd: ROOT,
+  const child = spawn("npm", ["run", "dev"], {
+    cwd: join(ROOT, "backend"),
     env: process.env,
     stdio: ["ignore", "pipe", "pipe"],
     shell: IS_WIN,

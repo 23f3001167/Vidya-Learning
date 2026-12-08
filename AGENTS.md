@@ -30,9 +30,9 @@ Run lint and typecheck before declaring any task done.
 - Backend uses **NestJS v11** with `@nestjs/platform-fastify` and `fastify` v5.
 - Backend data/auth/docs stack is PostgreSQL with **raw `pg` SQL** (no ORM), Zod, JWT, CORS, Swagger/OpenAPI, and bcrypt.
 - Student-only product surface (no admin app / admin API routes).
-- Local default: `npm start` → `node backend/scripts/start.mjs` (cross-platform macOS/Linux/Windows, **native Postgres**, no Docker). Full stack: migrate/seed + pgweb + API + student Expo. App only: `npm run start:app`. CLI: `npm run db:psql`.
+- Local default: `cd backend && npm run stack` (or `node backend/scripts/start.mjs`, cross-platform macOS/Linux/Windows, **native Postgres**, no Docker). Full stack: migrate/seed + pgweb + API + student Expo. CLI: `npm --prefix backend run db:psql`.
 - Do not reintroduce Prisma, Prisma Studio, or another ORM unless the architecture is intentionally changed.
-- Repository layout consists of 3 standalone project folders (`student-mobile/`, `student-web/`, `backend/`), each managing its own `package.json` and `node_modules/`.
+- Repository layout consists of 3 completely standalone project folders (`student-mobile/`, `student-web/`, `backend/`), each managing its own `package.json`, `package-lock.json`, `node_modules/`, `.env`, and deployable configs.
 
 ## Navigation & Routing
 
@@ -42,10 +42,9 @@ Run lint and typecheck before declaring any task done.
 
 ## Local Development
 
-- Default: `npm start` — full stack: native Postgres (LAN), migrate/seed with status, URL board (App/API/DB + LAN IP), pgweb `:8083`, Nest API `:4000`, interactive Expo `--lan`. App only: `npm run start:app`. Same commands on Windows, Linux, and macOS.
-- Database CLI: `npm run db:psql`. DB web UI: pgweb (not Prisma Studio).
-- Docker Compose (`npm run docker:up`) is optional and not used by `npm start`.
-- Do not add deployment scripts or deployment platform config until deployment is explicitly reintroduced.
+- Full stack: `cd backend && npm run stack` — native Postgres (LAN), migrate/seed with status, URL board (App/API/DB + LAN IP), pgweb `:8083`, Nest API `:4000`, interactive Expo `--lan`.
+- Standalone run per project: `cd backend && npm run dev`, `cd student-web && npm run dev`, `cd student-mobile && npx expo start --lan`.
+- Database CLI: `cd backend && npm run db:psql`. DB web UI: pgweb (not Prisma Studio).
 
 ## Rules
 

@@ -19,14 +19,21 @@ jobs:
         with:
           node-version: 22
 
-      - name: Install dependencies
-        run: npm run install:all
+      - name: Backend install, typecheck, test, build
+        run: |
+          npm --prefix backend install
+          npm --prefix backend run typecheck
+          npm --prefix backend test
+          npm --prefix backend run build
 
-      - name: Typecheck
-        run: npm run typecheck
+      - name: Student Web install & build
+        run: |
+          npm --prefix student-web install
+          npm --prefix student-web run build
 
-      - name: Test
-        run: npm test
-
-      - name: Build
-        run: npm run build
+      - name: Student Mobile install, typecheck, test, lint
+        run: |
+          npm --prefix student-mobile install
+          npm --prefix student-mobile run typecheck
+          npm --prefix student-mobile test
+          npm --prefix student-mobile run lint

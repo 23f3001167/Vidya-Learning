@@ -28,6 +28,8 @@ function loadEnvFile(path) {
   }
 }
 
+loadEnvFile(join(ROOT, "backend", ".env"));
+loadEnvFile(join(ROOT, "backend", ".env.local"));
 loadEnvFile(join(ROOT, ".env"));
 loadEnvFile(join(ROOT, ".env.local"));
 
