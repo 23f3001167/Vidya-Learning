@@ -1,7 +1,9 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useProfile } from '../hooks/useProfile';
+import { extractErrorMessage } from '../services/apiClient';
+import { resolveAvatarUrl } from '../utils/avatar';
 import { notificationService } from '../services/notificationService';
 import {
   User,
@@ -87,7 +89,11 @@ const formatTime = (timestamp) => {
 export const ProfilePage = () => {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
-  const { profile, save } = useProfile();
+  const { profile, save, uploadAvatar, removeAvatar } = useProfile();
+
+  const fileInputRef = useRef(null);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [avatarError, setAvatarError] = useState(null);
 
   const [savingGoal, setSavingGoal] = useState(false);
   const [selectedGoal, setSelectedGoal] = useState(profile?.studyGoalMinutes || 45);
@@ -146,24 +152,80 @@ export const ProfilePage = () => {
     if (profile) {
       setFirstName(profile.firstName || profile.name?.split(' ')[0] || '');
       setLastName(profile.lastName || profile.name?.split(' ').slice(1).join(' ') || '');
-      setDateOfBirth(profile.dateOfBirth || profile.dob || '2010-08-14');
-      setGender(profile.gender || 'Male');
+      const rawDob = profile.dateOfBirth || profile.dob || '2010-08-14';
+      setDateOfBirth(String(rawDob).slice(0, 10));
+      const rawGender = String(profile.gender || 'Male').trim().toUpperCase();
+      setGender(
+        rawGender === 'FEMALE' ? 'Female' : rawGender === 'OTHER' ? 'Other' : 'Male'
+      );
       setRollNumber(profile.rollNumber || '42');
       setDistrict(profile.district || 'Guntur');
       setLocation(profile.location || profile.villageCity || 'Guntur Urban');
-      setSchoolName(profile.schoolName || POPULAR_SCHOOLS[0]);
-      setGrade(profile.grade || (profile.activeClassId ? profile.activeClassId.replace('class-', '') : '10'));
-      setSection(profile.section || 'A');
-      setMedium(profile.medium?.includes('Telugu') ? 'Telugu' : 'English');
+      const incomingSchool = profile.schoolName || POPULAR_SCHOOLS[0];
+      if (POPULAR_SCHOOLS.includes(incomingSchool)) {
+        setSchoolName(incomingSchool);
+        setCustomSchool('');
+      } else {
+        setSchoolName('Other');
+        setCustomSchool(incomingSchool);
+      }
+      setGrade(String(profile.grade || (profile.activeClassId ? profile.activeClassId.replace('class-', '') : '10')));
+      setSection(String(profile.section || 'A').toUpperCase());
+      setMedium(profile.medium?.toUpperCase().includes('TELUGU') ? 'Telugu' : 'English');
       setFatherName(profile.fatherName || 'Ramesh Patel');
       setMotherName(profile.motherName || 'Lakshmi Patel');
-      setParentPhone(profile.parentPhone || '9876543210');
+      setParentPhone(String(profile.parentPhone || '9876543210').replace(/\D/g, '').slice(-10));
 
       if (profile.studyGoalMinutes) {
         setSelectedGoal(profile.studyGoalMinutes);
       }
     }
   }, [profile, isEditModalOpen]);
+
+  const handleAvatarClick = () => {
+    if (uploadingAvatar) return;
+    setAvatarError(null);
+    fileInputRef.current?.click();
+  };
+
+  const handleAvatarChange = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+    if (!allowedTypes.includes(file.type)) {
+      setAvatarError('Please choose a JPEG, PNG, WebP, or GIF image.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setAvatarError('Profile photo must be 5 MB or smaller.');
+      return;
+    }
+
+    setUploadingAvatar(true);
+    setAvatarError(null);
+    try {
+      await uploadAvatar(file);
+    } catch (err) {
+      setAvatarError(extractErrorMessage(err, 'Could not upload profile photo.'));
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
+
+  const handleRemoveAvatar = async () => {
+    if (uploadingAvatar) return;
+    setUploadingAvatar(true);
+    setAvatarError(null);
+    try {
+      await removeAvatar();
+    } catch (err) {
+      setAvatarError(extractErrorMessage(err, 'Could not remove profile photo.'));
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
 
   const handleStudyGoalChange = async (minutes) => {
     setSelectedGoal(minutes);
@@ -246,6 +308,7 @@ export const ProfilePage = () => {
       await save({
         firstName: firstName.trim(),
         lastName: lastName.trim(),
+        dob: dateOfBirth,
         dateOfBirth,
         gender,
         rollNumber: rollNumber.trim(),
@@ -259,7 +322,7 @@ export const ProfilePage = () => {
         villageCity: location.trim(),
         fatherName: fatherName.trim(),
         motherName: motherName.trim(),
-        parentPhone: parentPhone.trim(),
+        parentPhone: parentPhone.replace(/\D/g, '').slice(-10),
       });
       setSaveSuccess(true);
       setTimeout(() => {
@@ -268,7 +331,7 @@ export const ProfilePage = () => {
         setStep(1);
       }, 1000);
     } catch (err) {
-      setErrorMessage(err?.message || 'Could not update profile. Please try again.');
+      setErrorMessage(extractErrorMessage(err, 'Could not update profile. Please try again.'));
     } finally {
       setSavingProfile(false);
     }
@@ -289,6 +352,9 @@ export const ProfilePage = () => {
   const gradeDisplay = profile?.grade || '10';
   const sectionDisplay = profile?.section || 'A';
   const mediumDisplay = profile?.medium || 'English Medium';
+  const avatarSrc = resolveAvatarUrl(profile?.avatarUrl) || '/assets/avatar.png';
+  const districtOptions =
+    district && !AP_DISTRICTS.includes(district) ? [district, ...AP_DISTRICTS] : AP_DISTRICTS;
 
   return (
     <div className={styles.container}>
@@ -310,18 +376,50 @@ export const ProfilePage = () => {
           </div>
 
           <div className={styles.bannerHeaderFlex}>
-            <div className={styles.avatarWrapper}>
-              <img
-                src={profile?.avatarUrl || '/assets/avatar.png'}
-                alt={fullName}
-                className={styles.avatarImg}
-                onError={(e) => {
-                  e.target.style.display = 'none';
-                }}
-              />
-              <div className={styles.cameraBadge}>
-                <Camera size={14} />
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+              <div className={styles.avatarWrapper}>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  onChange={handleAvatarChange}
+                  style={{ display: 'none' }}
+                />
+                <img
+                  src={avatarSrc}
+                  alt={fullName}
+                  className={styles.avatarImg}
+                  onError={(e) => {
+                    if (!e.currentTarget.src.endsWith('/assets/avatar.png')) {
+                      e.currentTarget.src = '/assets/avatar.png';
+                    }
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={handleAvatarClick}
+                  disabled={uploadingAvatar}
+                  className={styles.cameraBadge}
+                  aria-label="Upload profile photo"
+                  title="Change profile photo"
+                >
+                  {uploadingAvatar ? (
+                    <Loader2 size={14} className="animate-spin" />
+                  ) : (
+                    <Camera size={14} />
+                  )}
+                </button>
               </div>
+              {profile?.avatarUrl && (
+                <button
+                  type="button"
+                  onClick={handleRemoveAvatar}
+                  disabled={uploadingAvatar}
+                  className={styles.avatarRemoveBtn}
+                >
+                  Remove photo
+                </button>
+              )}
             </div>
 
             <div className={styles.profileHeroText}>
@@ -344,6 +442,12 @@ export const ProfilePage = () => {
               <span>Edit Details</span>
             </button>
           </div>
+          {avatarError && (
+            <div className={styles.avatarErrorBanner}>
+              <AlertCircle size={14} />
+              <span>{avatarError}</span>
+            </div>
+          )}
         </div>
       </section>
 
@@ -725,7 +829,7 @@ export const ProfilePage = () => {
                       onChange={(e) => setDistrict(e.target.value)}
                       className={styles.textInput}
                     >
-                      {AP_DISTRICTS.map((d) => (
+                      {districtOptions.map((d) => (
                         <option key={d} value={d}>{d}</option>
                       ))}
                     </select>

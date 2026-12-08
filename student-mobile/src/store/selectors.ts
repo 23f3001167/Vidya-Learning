@@ -26,9 +26,10 @@ export interface EnrolledCurriculumStats {
 
 const selectActiveClassId = (state: RootState) => state.student.profile?.activeClassId;
 const selectProgressMap = (state: RootState) => state.progress.progressMap;
+const selectCurriculumClasses = (state: RootState) => state.curriculum.classes;
 
 export const selectEnrolledCurriculumStats = createSelector(
-  [selectActiveClassId, selectProgressMap],
+  [selectActiveClassId, selectProgressMap, selectCurriculumClasses],
   (activeClassId, progressMap): EnrolledCurriculumStats => {
     const enrolledInfo = getEnrolledClassStats(activeClassId);
     const schoolClass = enrolledInfo.schoolClass;

@@ -94,24 +94,19 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
     : 'English';
   const studyMedium = studyMediumOverride ?? profileStudyMedium;
   const setStudyMedium = setStudyMediumOverride;
-  const [selectedStudyGoal, setSelectedStudyGoal] = useState('45 mins');
+  const [studyGoalOverride, setStudyGoalOverride] = useState<string | null>(null);
+  const selectedStudyGoal =
+    studyGoalOverride ??
+    (profile?.studyGoalMinutes ? `${profile.studyGoalMinutes} mins` : '45 mins');
 
   useEffect(() => {
-    AsyncStorage.getItem('@vidya_study_goal')
-      .then((value) => {
-        if (value) {
-          setSelectedStudyGoal(value);
-          return;
-        }
-        if (profile?.studyGoalMinutes) {
-          setSelectedStudyGoal(`${profile.studyGoalMinutes} mins`);
-        }
-      })
-      .catch(() => {});
+    if (profile?.studyGoalMinutes) {
+      AsyncStorage.setItem('@vidya_study_goal', `${profile.studyGoalMinutes} mins`).catch(() => {});
+    }
   }, [profile?.studyGoalMinutes]);
 
   const handleSelectStudyGoal = async (goal: string) => {
-    setSelectedStudyGoal(goal);
+    setStudyGoalOverride(goal);
     const minutes = parseInt(goal, 10) || 30;
     try {
       await AsyncStorage.setItem('@vidya_study_goal', goal);

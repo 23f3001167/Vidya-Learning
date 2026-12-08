@@ -14,6 +14,7 @@ import { HeaderBar, BottomNav } from '../components/navigation';
 import { CalloutCard } from '../components/common';
 import { getChapterById } from '../services/curriculumService';
 import { useLearningProgress } from '../hooks/useLearningProgress';
+import { useAppDispatch, useAppSelector, fetchChapterThunk } from '../store';
 import { getApiErrorMessage } from '../services/apiClient';
 import { showAlert } from '../utils/dialog';
 import { recordChapterVisit } from '../services/progressService';
@@ -23,6 +24,8 @@ type Props = NativeStackScreenProps<RootStackParamList, 'ChapterDetails'>;
 
 export const ChapterDetailsScreen: React.FC<Props> = ({ route, navigation }) => {
   const { classId, subjectId, chapterId } = route.params;
+  const dispatch = useAppDispatch();
+  useAppSelector((state) => state.curriculum.classes);
   const {
     progressMap,
     bookmarks,
@@ -33,6 +36,12 @@ export const ChapterDetailsScreen: React.FC<Props> = ({ route, navigation }) => 
 
   const [selectedQuizOption, setSelectedQuizOption] = useState<number | null>(null);
   const [showQuizResult, setShowQuizResult] = useState(false);
+
+  useEffect(() => {
+    if (chapterId) {
+      void dispatch(fetchChapterThunk(chapterId));
+    }
+  }, [dispatch, chapterId]);
 
   const result = getChapterById(chapterId);
   const chapter = result?.chapter;

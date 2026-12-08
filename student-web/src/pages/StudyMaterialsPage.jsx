@@ -10,7 +10,11 @@ import {
   Loader2,
   Maximize2,
 } from 'lucide-react';
-import { getClassById, getSubjectById } from '../services/curriculumService';
+import {
+  getClassById,
+  getSubjectById,
+  loadSubjectFromApi,
+} from '../services/curriculumService';
 import {
   buildStudentViewUrl,
   extractErrorMessage,
@@ -23,8 +27,22 @@ const PAGE_SIZE = 8;
 
 export const StudyMaterialsPage = () => {
   const { classId = '', subjectId = '' } = useParams();
-  const schoolClass = useMemo(() => getClassById(classId), [classId]);
-  const subject = useMemo(() => getSubjectById(classId, subjectId), [classId, subjectId]);
+  const [schoolClass, setSchoolClass] = useState(() => getClassById(classId));
+  const [subject, setSubject] = useState(() => getSubjectById(classId, subjectId));
+
+  useEffect(() => {
+    let active = true;
+    loadSubjectFromApi(classId, subjectId)
+      .then((res) => {
+        if (!active) return;
+        setSchoolClass(res.schoolClass);
+        setSubject(res.subject);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [classId, subjectId]);
 
   const [page, setPage] = useState(1);
   const [data, setData] = useState({ items: [], total: 0, pages: 1 });

@@ -1,19 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Notification } from '../types/curriculum';
-import { MOCK_NOTIFICATIONS } from '../data/notifications';
 import { notificationsApi } from './apiClient';
 
 const STORAGE_KEY = '@vidya_notifications';
 
 export const initializeNotificationsIfNeeded = async (): Promise<void> => {
-  try {
-    const existing = await AsyncStorage.getItem(STORAGE_KEY);
-    if (!existing) {
-      await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(MOCK_NOTIFICATIONS));
-    }
-  } catch (error) {
-    console.error('Failed to initialize notifications:', error);
-  }
+  // No-op: notifications are fetched from the PostgreSQL backend API.
 };
 
 let memoryNotifications: Notification[] | null = null;
@@ -28,7 +20,7 @@ export const getAllNotifications = async (force = false): Promise<Notification[]
 
   try {
     const apiNotifications = await notificationsApi.getNotifications();
-    if (Array.isArray(apiNotifications) && apiNotifications.length > 0) {
+    if (Array.isArray(apiNotifications)) {
       const mapped: Notification[] = apiNotifications.map((n: any) => ({
         id: String(n.id),
         title: n.title,
@@ -58,13 +50,13 @@ export const getAllNotifications = async (force = false): Promise<Notification[]
       lastNotificationsFetch = now;
       return sorted;
     }
-    memoryNotifications = MOCK_NOTIFICATIONS;
+    memoryNotifications = [];
     lastNotificationsFetch = now;
-    return MOCK_NOTIFICATIONS;
+    return [];
   } catch {
-    memoryNotifications = MOCK_NOTIFICATIONS;
+    memoryNotifications = [];
     lastNotificationsFetch = now;
-    return MOCK_NOTIFICATIONS;
+    return [];
   }
 };
 

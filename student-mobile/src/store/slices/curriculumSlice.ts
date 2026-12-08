@@ -1,6 +1,12 @@
 import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
-import { curriculumApi } from '../../services/apiClient';
-import { CURRICULUM_DATA } from '../../data/curriculum';
+import {
+  getClasses,
+  syncChapterFromApi,
+  syncClassCurriculumFromApi,
+  syncClassesFromApi,
+  syncSectionFromApi,
+  syncSubjectFromApi,
+} from '../../services/curriculumService';
 import { SchoolClass, Subject, Chapter, Section } from '../../types/curriculum';
 
 export interface CurriculumState {
@@ -14,7 +20,7 @@ export interface CurriculumState {
 }
 
 const initialState: CurriculumState = {
-  classes: CURRICULUM_DATA,
+  classes: getClasses(),
   activeClassId: 'class-8',
   selectedSubject: null,
   selectedChapter: null,
@@ -25,68 +31,54 @@ const initialState: CurriculumState = {
 
 export const fetchClassesThunk = createAsyncThunk(
   'curriculum/fetchClasses',
-  async (_, { rejectWithValue }) => {
-    try {
-      const data = await curriculumApi.getClasses();
-      if (Array.isArray(data) && data.length > 0) {
-        return data;
-      }
-      return CURRICULUM_DATA;
-    } catch {
-      // Offline fallback
-      return CURRICULUM_DATA;
-    }
+  async () => {
+    const classes = await syncClassesFromApi();
+    return [...classes];
   }
 );
 
 export const fetchSubjectsThunk = createAsyncThunk(
   'curriculum/fetchSubjects',
-  async (classId: string, { rejectWithValue }) => {
-    try {
-      const data = await curriculumApi.getSubjectsByClass(classId);
-      return { classId, subjects: data };
-    } catch {
-      const fallback = CURRICULUM_DATA.find((c) => c.id === classId)?.subjects || [];
-      return { classId, subjects: fallback };
-    }
+  async (classId: string) => {
+    const schoolClass = await syncClassCurriculumFromApi(classId);
+    return {
+      classId,
+      subjects: schoolClass?.subjects || [],
+      classes: [...getClasses()],
+    };
+  }
+);
+
+export const fetchSubjectThunk = createAsyncThunk(
+  'curriculum/fetchSubject',
+  async (subjectId: string) => {
+    const res = await syncSubjectFromApi(subjectId);
+    return {
+      subject: res?.subject || null,
+      classes: [...getClasses()],
+    };
   }
 );
 
 export const fetchChapterThunk = createAsyncThunk(
   'curriculum/fetchChapter',
-  async (chapterId: string, { rejectWithValue }) => {
-    try {
-      const data = await curriculumApi.getChapterById(chapterId);
-      return data;
-    } catch {
-      for (const cl of CURRICULUM_DATA) {
-        for (const sub of cl.subjects) {
-          const ch = sub.chapters.find((c) => c.id === chapterId);
-          if (ch) return ch;
-        }
-      }
-      return null;
-    }
+  async (chapterId: string) => {
+    const res = await syncChapterFromApi(chapterId);
+    return {
+      chapter: res?.chapter || null,
+      classes: [...getClasses()],
+    };
   }
 );
 
 export const fetchSectionThunk = createAsyncThunk(
   'curriculum/fetchSection',
-  async (sectionId: string, { rejectWithValue }) => {
-    try {
-      const data = await curriculumApi.getSectionById(sectionId);
-      return data;
-    } catch {
-      for (const cl of CURRICULUM_DATA) {
-        for (const sub of cl.subjects) {
-          for (const ch of sub.chapters) {
-            const sec = ch.sections.find((s) => s.id === sectionId);
-            if (sec) return sec;
-          }
-        }
-      }
-      return null;
-    }
+  async (sectionId: string) => {
+    const res = await syncSectionFromApi(sectionId);
+    return {
+      section: res?.section || null,
+      classes: [...getClasses()],
+    };
   }
 );
 
@@ -109,11 +101,28 @@ const curriculumSlice = createSlice({
         state.classes = action.payload;
       }
     });
+    builder.addCase(fetchSubjectsThunk.fulfilled, (state, action) => {
+      if (action.payload?.classes?.length > 0) {
+        state.classes = action.payload.classes;
+      }
+    });
+    builder.addCase(fetchSubjectThunk.fulfilled, (state, action) => {
+      if (action.payload?.classes?.length > 0) {
+        state.classes = action.payload.classes;
+      }
+      state.selectedSubject = action.payload.subject;
+    });
     builder.addCase(fetchChapterThunk.fulfilled, (state, action) => {
-      state.selectedChapter = action.payload;
+      if (action.payload?.classes?.length > 0) {
+        state.classes = action.payload.classes;
+      }
+      state.selectedChapter = action.payload.chapter;
     });
     builder.addCase(fetchSectionThunk.fulfilled, (state, action) => {
-      state.selectedSection = action.payload;
+      if (action.payload?.classes?.length > 0) {
+        state.classes = action.payload.classes;
+      }
+      state.selectedSection = action.payload.section;
     });
   },
 });

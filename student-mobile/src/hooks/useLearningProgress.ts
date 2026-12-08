@@ -6,7 +6,11 @@ import {
   updateProfileThunk,
   setStudentActiveClassId,
 } from '../store/slices/studentSlice';
-import { setActiveClassId } from '../store/slices/curriculumSlice';
+import {
+  fetchClassesThunk,
+  fetchSubjectsThunk,
+  setActiveClassId,
+} from '../store/slices/curriculumSlice';
 
 import {
   fetchProgressThunk,
@@ -105,7 +109,19 @@ export const useLearningProgress = () => {
           dispatch(fetchProgressThunk()).unwrap(),
           dispatch(fetchBookmarksThunk()).unwrap(),
           dispatch(fetchNotificationsThunk()).unwrap(),
+          dispatch(fetchClassesThunk()).unwrap(),
         ]);
+
+        const profileResult = results[0];
+        const targetClassId =
+          (profileResult.status === 'fulfilled'
+            ? (profileResult.value as UserProfile | undefined)?.activeClassId
+            : null) ||
+          profile?.activeClassId ||
+          'class-8';
+        if (targetClassId) {
+          await dispatch(fetchSubjectsThunk(targetClassId)).unwrap().catch(() => {});
+        }
 
         // Allow another fetch if one of the requests failed.
         if (results.some((result) => result.status === 'rejected')) {
@@ -133,6 +149,7 @@ export const useLearningProgress = () => {
   const selectActiveGrade = async (gradeId: string) => {
     dispatch(setStudentActiveClassId(gradeId));
     dispatch(setActiveClassId(gradeId));
+    void dispatch(fetchSubjectsThunk(gradeId));
     await dispatch(
       updateProfileThunk({ activeClassId: gradeId })
     ).unwrap();

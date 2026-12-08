@@ -1,6 +1,10 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { getSubjectById, getClassById } from '../services/curriculumService';
+import {
+  getSubjectById,
+  getClassById,
+  loadSubjectFromApi,
+} from '../services/curriculumService';
 import { getStoredProgress, loadProgressFromApi } from '../services/progressService';
 import {
   ArrowLeft,
@@ -20,9 +24,23 @@ export const SubjectDetailsPage = () => {
   const navigate = useNavigate();
   const { classId = 'class-10', subjectId = '' } = useParams();
 
-  const schoolClass = useMemo(() => getClassById(classId), [classId]);
-  const subject = useMemo(() => getSubjectById(classId, subjectId), [classId, subjectId]);
+  const [schoolClass, setSchoolClass] = useState(() => getClassById(classId));
+  const [subject, setSubject] = useState(() => getSubjectById(classId, subjectId));
   const [progressMap, setProgressMap] = useState(() => getStoredProgress());
+
+  useEffect(() => {
+    let mounted = true;
+    loadSubjectFromApi(classId, subjectId)
+      .then((res) => {
+        if (!mounted) return;
+        setSchoolClass(res.schoolClass);
+        setSubject(res.subject);
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, [classId, subjectId]);
 
   useEffect(() => {
     let mounted = true;
@@ -189,7 +207,7 @@ export const SubjectDetailsPage = () => {
                   <div className={styles.chapterMetaRow}>
                     <div className={styles.metaSnippet}>
                       <Layers size={13} />
-                      <span>{chapter.sections.length} Sections</span>
+                      <span>{chapter.sections?.length || chapter.sectionCount || 0} Sections</span>
                     </div>
                     {chapter.durationMinutes && (
                       <div className={styles.metaSnippet}>

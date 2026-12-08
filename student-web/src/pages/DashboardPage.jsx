@@ -2,7 +2,11 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useProfile } from '../hooks/useProfile';
-import { getClassById, getSubjectsByClass } from '../services/curriculumService';
+import {
+  getClassById,
+  getSubjectsByClass,
+  loadClassCurriculumFromApi,
+} from '../services/curriculumService';
 import {
   getStoredProgress,
   getStoredBookmarks,
@@ -35,11 +39,25 @@ export const DashboardPage = () => {
   const { profile } = useProfile();
 
   const activeClassId = profile?.activeClassId || 'class-10';
-  const schoolClass = useMemo(() => getClassById(activeClassId), [activeClassId]);
-  const subjects = useMemo(() => getSubjectsByClass(activeClassId), [activeClassId]);
+  const [schoolClass, setSchoolClass] = useState(() => getClassById(activeClassId));
+  const [subjects, setSubjects] = useState(() => getSubjectsByClass(activeClassId));
   const [progressMap, setProgressMap] = useState(() => getStoredProgress());
   const [bookmarks, setBookmarks] = useState(() => getStoredBookmarks());
   const [notifications, setNotifications] = useState([]);
+
+  useEffect(() => {
+    let mounted = true;
+    loadClassCurriculumFromApi(activeClassId)
+      .then((res) => {
+        if (!mounted) return;
+        setSchoolClass(res.schoolClass);
+        setSubjects(res.subjects);
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, [activeClassId]);
 
   useEffect(() => {
     let mounted = true;

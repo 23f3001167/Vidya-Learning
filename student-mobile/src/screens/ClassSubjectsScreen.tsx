@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   View,
   Text,
@@ -12,6 +12,7 @@ import { SearchBar } from '../components/common';
 import { SubjectCard, LearningProgressCard } from '../components/curriculum';
 import { getClassById } from '../services/curriculumService';
 import { useLearningProgress } from '../hooks/useLearningProgress';
+import { useAppDispatch, useAppSelector, fetchSubjectsThunk } from '../store';
 import { RootStackParamList } from '../types/navigation';
 import { SubjectCategory } from '../types/curriculum';
 
@@ -19,9 +20,17 @@ type Props = NativeStackScreenProps<RootStackParamList, 'ClassSubjects'>;
 
 export const ClassSubjectsScreen: React.FC<Props> = ({ route, navigation }) => {
   const { classId } = route.params;
+  const dispatch = useAppDispatch();
+  useAppSelector((state) => state.curriculum.classes);
   const { progressMap, profile } = useLearningProgress();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<SubjectCategory>('all');
+
+  useEffect(() => {
+    if (classId) {
+      void dispatch(fetchSubjectsThunk(classId));
+    }
+  }, [dispatch, classId]);
 
   const schoolClass = getClassById(classId);
 

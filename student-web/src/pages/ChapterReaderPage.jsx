@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { getChapterById } from '../services/curriculumService';
+import { getChapterById, loadChapterFromApi } from '../services/curriculumService';
 import {
   getStoredProgress,
   loadProgressFromApi,
@@ -32,10 +32,22 @@ export const ChapterReaderPage = () => {
   const navigate = useNavigate();
   const { classId = 'class-10', subjectId = '', chapterId = '' } = useParams();
 
-  const { schoolClass, subject, chapter } = useMemo(
-    () => getChapterById(classId, subjectId, chapterId),
-    [classId, subjectId, chapterId]
+  const [curriculumData, setCurriculumData] = useState(() =>
+    getChapterById(classId, subjectId, chapterId)
   );
+  const { schoolClass, subject, chapter } = curriculumData;
+
+  useEffect(() => {
+    let mounted = true;
+    loadChapterFromApi(classId, subjectId, chapterId)
+      .then((res) => {
+        if (mounted) setCurriculumData(res);
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, [classId, subjectId, chapterId]);
 
   const [progressMap, setProgressMap] = useState(() => getStoredProgress());
   const [bookmarks, setBookmarks] = useState(() => getStoredBookmarks());

@@ -1,13 +1,260 @@
 import { CURRICULUM_DATA, BOARD_INFO } from '../data/curriculum';
-export { BOARD_INFO };
+import { curriculumApi } from './apiClient';
 import { SchoolClass, Subject, Chapter, Section } from '../types/curriculum';
+export { BOARD_INFO };
+
+// Live PostgreSQL-hydrated cache; starts with static fallback only until API responds or when offline.
+let classesCache: SchoolClass[] = CURRICULUM_DATA.map((cls) => ({
+  ...cls,
+  subjects: [...cls.subjects],
+}));
+
+const loadedClasses = new Set<string>();
+const loadedSubjects = new Set<string>();
+const loadedChapters = new Set<string>();
+
+function normalizeSection(sec: any, fallback?: Section): Section {
+  return {
+    ...(fallback || {}),
+    id: String(sec.id),
+    title: sec.title || fallback?.title || '',
+    content: sec.content ?? sec.contentMarkdown ?? fallback?.content ?? '',
+    order: Number(sec.order ?? fallback?.order ?? 1),
+    durationMinutes: sec.durationMinutes ?? fallback?.durationMinutes,
+    summaryPoint: sec.summaryPoint ?? fallback?.summaryPoint,
+    keyAxiom: sec.keyAxiom ?? fallback?.keyAxiom,
+  };
+}
+
+function normalizeChapter(ch: any, fallback?: Chapter): Chapter {
+  const incomingSections = Array.isArray(ch.sections) ? ch.sections : null;
+  const fallbackSections = fallback?.sections || [];
+  const sections: Section[] = incomingSections
+    ? incomingSections.map((sec: any) =>
+        normalizeSection(
+          sec,
+          fallbackSections.find((f) => f.id === sec.id)
+        )
+      )
+    : fallbackSections;
+
+  return {
+    ...(fallback || {}),
+    id: String(ch.id),
+    title: ch.title || fallback?.title || '',
+    description: ch.description ?? fallback?.description,
+    order: Number(ch.order ?? fallback?.order ?? 1),
+    unitName: ch.unitName ?? fallback?.unitName,
+    durationMinutes: ch.durationMinutes ?? fallback?.durationMinutes,
+    learningGoals: Array.isArray(ch.learningGoals)
+      ? ch.learningGoals
+      : fallback?.learningGoals || [],
+    bannerUrl: ch.bannerUrl ?? fallback?.bannerUrl,
+    sections,
+  };
+}
+
+function normalizeSubject(sub: any, fallback?: Subject): Subject {
+  const incomingChapters = Array.isArray(sub.chapters) ? sub.chapters : null;
+  const fallbackChapters = fallback?.chapters || [];
+  const chapters: Chapter[] = incomingChapters
+    ? incomingChapters.map((ch: any) =>
+        normalizeChapter(
+          ch,
+          fallbackChapters.find((f) => f.id === ch.id)
+        )
+      )
+    : fallbackChapters;
+
+  return {
+    ...(fallback || {}),
+    id: String(sub.id),
+    name: sub.name || sub.title || fallback?.name || '',
+    description: sub.description ?? fallback?.description,
+    category: (sub.category || fallback?.category || 'stem') as Subject['category'],
+    icon: sub.icon || fallback?.icon || 'menu-book',
+    bannerUrl: sub.bannerUrl ?? fallback?.bannerUrl,
+    chapters,
+  };
+}
+
+function upsertClass(cls: any) {
+  const idx = classesCache.findIndex((c) => c.id === cls.id);
+  if (idx === -1) {
+    classesCache = [
+      ...classesCache,
+      {
+        id: String(cls.id),
+        grade: Number(cls.grade),
+        title: cls.title,
+        subtitle: cls.subtitle,
+        badge: cls.badge,
+        subjects: Array.isArray(cls.subjects) ? cls.subjects : [],
+      },
+    ];
+    return;
+  }
+  classesCache = classesCache.map((existing, i) =>
+    i === idx
+      ? {
+          ...existing,
+          ...cls,
+          subjects: Array.isArray(cls.subjects) && cls.subjects.length > 0
+            ? cls.subjects
+            : existing.subjects,
+        }
+      : existing
+  );
+}
+
+function upsertSubject(classId: string, rawSubject: any) {
+  const clsIdx = classesCache.findIndex((c) => c.id === classId);
+  if (clsIdx === -1) return;
+  const existingSubjects = classesCache[clsIdx].subjects;
+  const subIdx = existingSubjects.findIndex((s) => s.id === rawSubject.id);
+  const nextSub = normalizeSubject(
+    rawSubject,
+    subIdx >= 0 ? existingSubjects[subIdx] : undefined
+  );
+  const nextSubjects =
+    subIdx === -1
+      ? [...existingSubjects, nextSub]
+      : existingSubjects.map((s, i) => (i === subIdx ? nextSub : s));
+  classesCache = classesCache.map((c, i) =>
+    i === clsIdx ? { ...c, subjects: nextSubjects } : c
+  );
+}
+
+function upsertChapter(rawChapter: any) {
+  const targetSubjectId = String(rawChapter.subjectId || '');
+  const targetClassId = rawChapter.classId ? String(rawChapter.classId) : '';
+
+  classesCache = classesCache.map((cls) => {
+    if (targetClassId && cls.id !== targetClassId) return cls;
+    const subIdx = cls.subjects.findIndex((s) => s.id === targetSubjectId);
+    if (subIdx === -1) return cls;
+    const sub = cls.subjects[subIdx];
+    const chIdx = sub.chapters.findIndex((c) => c.id === rawChapter.id);
+    const nextCh = normalizeChapter(
+      rawChapter,
+      chIdx >= 0 ? sub.chapters[chIdx] : undefined
+    );
+    const nextChapters =
+      chIdx === -1
+        ? [...sub.chapters, nextCh]
+        : sub.chapters.map((c, i) => (i === chIdx ? nextCh : c));
+    const nextSubjects = subIdx >= 0
+      ? cls.subjects.map((s, i) => (i === subIdx ? { ...s, chapters: nextChapters } : s))
+      : cls.subjects;
+    return { ...cls, subjects: nextSubjects };
+  });
+}
+
+export async function syncClassesFromApi(force = false): Promise<SchoolClass[]> {
+  if (!force && loadedClasses.has('__all__')) return classesCache;
+  try {
+    const apiClasses = await curriculumApi.getClasses();
+    if (Array.isArray(apiClasses) && apiClasses.length > 0) {
+      apiClasses.forEach(upsertClass);
+      loadedClasses.add('__all__');
+    }
+  } catch {
+    // Keep cache when offline
+  }
+  return classesCache;
+}
+
+export async function syncClassCurriculumFromApi(
+  classId: string,
+  force = false
+): Promise<SchoolClass | undefined> {
+  if (!classId) return undefined;
+  if (!force && loadedClasses.has(classId)) return getClassById(classId);
+  try {
+    await syncClassesFromApi(force);
+    const subjects = await curriculumApi.getSubjectsByClass(classId);
+    if (Array.isArray(subjects)) {
+      const detailed = await Promise.all(
+        subjects.map(async (sub: any) => {
+          try {
+            const full = await curriculumApi.getSubjectById(sub.id);
+            loadedSubjects.add(sub.id);
+            return full;
+          } catch {
+            return sub;
+          }
+        })
+      );
+      detailed.forEach((sub) => upsertSubject(classId, sub));
+      loadedClasses.add(classId);
+    }
+  } catch {
+    // Keep cache when offline
+  }
+  return getClassById(classId);
+}
+
+export async function syncSubjectFromApi(
+  subjectId: string,
+  force = false
+): Promise<{ subject: Subject; schoolClass: SchoolClass } | undefined> {
+  if (!subjectId) return undefined;
+  if (!force && loadedSubjects.has(subjectId)) return getSubjectById(subjectId);
+  try {
+    await syncClassesFromApi();
+    const rawSub = await curriculumApi.getSubjectById(subjectId);
+    if (rawSub && rawSub.classId) {
+      upsertSubject(rawSub.classId, rawSub);
+      loadedSubjects.add(subjectId);
+    }
+  } catch {
+    // Keep cache when offline
+  }
+  return getSubjectById(subjectId);
+}
+
+export async function syncChapterFromApi(
+  chapterId: string,
+  force = false
+): Promise<{ chapter: Chapter; subject: Subject; schoolClass: SchoolClass } | undefined> {
+  if (!chapterId) return undefined;
+  if (!force && loadedChapters.has(chapterId)) return getChapterById(chapterId);
+  try {
+    const rawChapter = await curriculumApi.getChapterById(chapterId);
+    if (rawChapter) {
+      if (rawChapter.subjectId && !loadedSubjects.has(rawChapter.subjectId)) {
+        await syncSubjectFromApi(rawChapter.subjectId);
+      }
+      upsertChapter(rawChapter);
+      loadedChapters.add(chapterId);
+    }
+  } catch {
+    // Keep cache when offline
+  }
+  return getChapterById(chapterId);
+}
+
+export async function syncSectionFromApi(
+  sectionId: string
+): Promise<{ section: Section; chapter: Chapter; subject: Subject; schoolClass: SchoolClass } | undefined> {
+  if (!sectionId) return undefined;
+  try {
+    const rawSec = await curriculumApi.getSectionById(sectionId);
+    if (rawSec && rawSec.chapterId) {
+      await syncChapterFromApi(rawSec.chapterId);
+    }
+  } catch {
+    // Keep cache when offline
+  }
+  return getSectionById(sectionId);
+}
 
 export const getClasses = (): SchoolClass[] => {
-  return CURRICULUM_DATA;
+  return classesCache;
 };
 
 export const getClassById = (classId: string): SchoolClass | undefined => {
-  return CURRICULUM_DATA.find((c) => c.id === classId);
+  return classesCache.find((c) => c.id === classId);
 };
 
 export const getSubjectsByClass = (classId: string): Subject[] => {
@@ -18,7 +265,7 @@ export const getSubjectsByClass = (classId: string): Subject[] => {
 export const getSubjectById = (
   subjectId: string
 ): { subject: Subject; schoolClass: SchoolClass } | undefined => {
-  for (const schoolClass of CURRICULUM_DATA) {
+  for (const schoolClass of classesCache) {
     const subject = schoolClass.subjects.find((s) => s.id === subjectId);
     if (subject) {
       return { subject, schoolClass };
@@ -35,7 +282,7 @@ export const getChaptersBySubject = (subjectId: string): Chapter[] => {
 export const getChapterById = (
   chapterId: string
 ): { chapter: Chapter; subject: Subject; schoolClass: SchoolClass } | undefined => {
-  for (const schoolClass of CURRICULUM_DATA) {
+  for (const schoolClass of classesCache) {
     for (const subject of schoolClass.subjects) {
       const chapter = subject.chapters.find((ch) => ch.id === chapterId);
       if (chapter) {
@@ -49,7 +296,7 @@ export const getChapterById = (
 export const getSectionById = (
   sectionId: string
 ): { section: Section; chapter: Chapter; subject: Subject; schoolClass: SchoolClass } | undefined => {
-  for (const schoolClass of CURRICULUM_DATA) {
+  for (const schoolClass of classesCache) {
     for (const subject of schoolClass.subjects) {
       for (const chapter of subject.chapters) {
         const section = chapter.sections.find((s) => s.id === sectionId);
@@ -63,11 +310,11 @@ export const getSectionById = (
 };
 
 export const getCurriculumStats = () => {
-  const totalClasses = CURRICULUM_DATA.length;
+  const totalClasses = classesCache.length;
   let totalSubjects = 0;
   let totalChapters = 0;
 
-  for (const schoolClass of CURRICULUM_DATA) {
+  for (const schoolClass of classesCache) {
     totalSubjects += schoolClass.subjects.length;
     for (const subject of schoolClass.subjects) {
       totalChapters += subject.chapters.length;
@@ -82,24 +329,25 @@ export const getCurriculumStats = () => {
 };
 
 export const getEnrolledClassStats = (classId?: string) => {
-  const schoolClass = (classId ? getClassById(classId) : undefined) || CURRICULUM_DATA[2];
-  const totalSubjects = schoolClass.subjects.length;
+  const schoolClass = (classId ? getClassById(classId) : undefined) || classesCache[2] || classesCache[0];
+  const totalSubjects = schoolClass ? schoolClass.subjects.length : 0;
   let totalChapters = 0;
 
-  for (const subject of schoolClass.subjects) {
-    totalChapters += subject.chapters.length;
+  if (schoolClass) {
+    for (const subject of schoolClass.subjects) {
+      totalChapters += subject.chapters.length;
+    }
   }
 
   return {
-    classId: schoolClass.id,
-    grade: schoolClass.grade,
-    title: schoolClass.title,
+    classId: schoolClass?.id || classId || 'class-8',
+    grade: schoolClass?.grade || 8,
+    title: schoolClass?.title || 'Class 8',
     totalSubjects,
     totalChapters,
     schoolClass,
   };
 };
-
 
 export const searchCurriculum = (query: string, classId?: string) => {
   if (!query || query.trim() === '') return [];
@@ -116,8 +364,8 @@ export const searchCurriculum = (query: string, classId?: string) => {
   }> = [];
 
   const classesToSearch = classId
-    ? CURRICULUM_DATA.filter((c) => c.id === classId)
-    : CURRICULUM_DATA;
+    ? classesCache.filter((c) => c.id === classId)
+    : classesCache;
 
   for (const c of classesToSearch) {
     for (const s of c.subjects) {

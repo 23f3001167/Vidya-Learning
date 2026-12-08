@@ -22,12 +22,15 @@ import {
 } from '../services/learningService';
 import { showAlert } from '../utils/dialog';
 import { useLearningProgress } from '../hooks/useLearningProgress';
+import { useAppDispatch, useAppSelector, fetchSectionThunk } from '../store';
 import { RootStackParamList } from '../types/navigation';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SectionDetails'>;
 
 export const SectionDetailsScreen: React.FC<Props> = ({ route, navigation }) => {
   const { classId, subjectId, chapterId, sectionId } = route.params;
+  const dispatch = useAppDispatch();
+  useAppSelector((state) => state.curriculum.classes);
   const {
     progressMap,
     bookmarks,
@@ -35,6 +38,12 @@ export const SectionDetailsScreen: React.FC<Props> = ({ route, navigation }) => 
     handleToggleSectionCompletion,
     recordVisit,
   } = useLearningProgress();
+
+  useEffect(() => {
+    if (sectionId) {
+      void dispatch(fetchSectionThunk(sectionId));
+    }
+  }, [dispatch, sectionId]);
 
   useEffect(() => {
     if (classId && subjectId && chapterId) {

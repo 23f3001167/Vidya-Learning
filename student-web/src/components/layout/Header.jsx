@@ -40,6 +40,10 @@ export const Header = () => {
   const menuRef = useRef(null);
   const avatar = resolveAvatarUrl(profile?.avatarUrl);
 
+  useEffect(() => {
+    setAvatarError(false);
+  }, [avatar]);
+
   const grade = profile?.grade || '10';
   const displayName =
     profile?.firstName && profile?.lastName

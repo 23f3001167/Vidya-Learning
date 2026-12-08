@@ -1,7 +1,11 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useProfile } from '../hooks/useProfile';
-import { getClassById, getSubjectsByClass } from '../services/curriculumService';
+import {
+  getClassById,
+  getSubjectsByClass,
+  loadClassCurriculumFromApi,
+} from '../services/curriculumService';
 import { getStoredProgress, loadProgressFromApi } from '../services/progressService';
 import {
   BookOpen,
@@ -23,6 +27,22 @@ export const CoursesPage = () => {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [progressMap, setProgressMap] = useState(() => getStoredProgress());
+  const [schoolClass, setSchoolClass] = useState(() => getClassById(activeClassId));
+  const [subjects, setSubjects] = useState(() => getSubjectsByClass(activeClassId));
+
+  useEffect(() => {
+    let mounted = true;
+    loadClassCurriculumFromApi(activeClassId)
+      .then((res) => {
+        if (!mounted) return;
+        setSchoolClass(res.schoolClass);
+        setSubjects(res.subjects);
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, [activeClassId]);
 
   useEffect(() => {
     let mounted = true;
@@ -34,10 +54,6 @@ export const CoursesPage = () => {
     };
   }, []);
 
-  const schoolClass = useMemo(() => getClassById(activeClassId), [activeClassId]);
-  const subjects = useMemo(() => getSubjectsByClass(activeClassId), [activeClassId]);
-
-  // Compute stats across enrolled curriculum
   const { totalChapters, completedChapters, progressPercent } = useMemo(() => {
     let total = 0;
     let completed = 0;

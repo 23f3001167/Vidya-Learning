@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   View,
   Text,
@@ -17,6 +17,7 @@ import { getSubjectById } from '../services/curriculumService';
 import { getApiErrorMessage } from '../services/apiClient';
 import { showAlert } from '../utils/dialog';
 import { useLearningProgress } from '../hooks/useLearningProgress';
+import { useAppDispatch, useAppSelector, fetchSubjectThunk } from '../store';
 import { RootStackParamList } from '../types/navigation';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SubjectIndex'>;
@@ -24,11 +25,23 @@ type FilterStatus = 'all' | 'in-progress' | 'completed' | 'unread';
 
 export const SubjectIndexScreen: React.FC<Props> = ({ route, navigation }) => {
   const { classId, subjectId } = route.params;
+  const dispatch = useAppDispatch();
+  const curriculumClasses = useAppSelector((state) => state.curriculum.classes);
   const { progressMap, bookmarks, handleToggleBookmark } = useLearningProgress();
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<FilterStatus>('all');
 
-  const result = getSubjectById(subjectId);
+  useEffect(() => {
+    if (subjectId) {
+      void dispatch(fetchSubjectThunk(subjectId));
+    }
+  }, [dispatch, subjectId]);
+
+  const result = useMemo(
+    () => getSubjectById(subjectId),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [subjectId, curriculumClasses]
+  );
   const subject = result?.subject;
   const schoolClass = result?.schoolClass;
 

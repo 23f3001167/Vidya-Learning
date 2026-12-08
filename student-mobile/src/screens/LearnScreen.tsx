@@ -25,8 +25,13 @@ export const LearnScreen: React.FC<Props> = ({ navigation }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<SubjectCategory>('all');
 
+  const curriculumClasses = useAppSelector((state) => state.curriculum.classes);
   const activeClassId = profile?.activeClassId ?? '';
-  const subjects = useMemo(() => getSubjectsByClass(activeClassId), [activeClassId]);
+  const subjects = useMemo(
+    () => getSubjectsByClass(activeClassId),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [activeClassId, curriculumClasses]
+  );
 
   const {
     schoolClass: activeClass,
