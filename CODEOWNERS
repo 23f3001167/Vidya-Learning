@@ -1,0 +1,19 @@
+
+# Codeowners for Vidya Learning
+# Org head has final say
+* @23f3001167
+
+# Feature areas - teachers can approve their respective features
+admin-mobile/* @Adhiksha007 @nithinrankireddy @RAGHAVA-REDDY123 @anand-velpuri
+
+# Backend API changes
+backend/* @Adhiksha007 @nithinrankireddy @RAGHAVA-REDDY123
+
+# Student mobile changes
+student-mobile/* @Adhiksha007 @nithinrankireddy
+
+# Student web changes
+student-web/* @Adhiksha007 @nithinrankireddy
+
+# Documentation and CI
+.github/* @23f3001167
