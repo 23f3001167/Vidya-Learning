@@ -1,1 +1,23 @@
 .DS_Store
+Thumbs.db
+
+# Dependencies & build output
+node_modules/
+dist/
+build/
+web-build/
+.expo/
+*.tsbuildinfo
+
+# Environment / secrets (each app also has its own .gitignore)
+.env
+.env.*
+!.env.example
+
+# Logs & local tooling
+*.log
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+.vercel
+coverage/
