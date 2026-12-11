@@ -1,3 +1,5 @@
+export * from "./admin/admin.module";
+export * from "./admin/admin-auth.service";
 export * from "./auth/auth.module";
 export * from "./auth/auth.service";
 export * from "./curriculum/curriculum.module";

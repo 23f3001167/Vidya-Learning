@@ -7,15 +7,22 @@ import { getPoolConfig } from "../src/connection";
 import { loadRootEnv } from "../src/load-env";
 
 /**
- * Student-only seed using plain `pg` (no ORM).
+ * Idempotent demo seed using plain `pg` (no ORM).
  *
- * Seeds: students + student profiles, AP sample schools, curriculum
+ * Seeds: demo Principal (admin) and Teacher (faculty) accounts, students +
+ * student profiles, AP sample schools, curriculum
  * (classes → subjects → chapters → sections), notifications and a little
- * chapter progress. Nothing else (no quizzes/tasks/exams/materials/admin).
+ * chapter progress. Nothing else (no quizzes/tasks/exams/materials).
  *
- * Shared demo password: StudentDemo1!
+ * Demo passwords:
+ * - Students:  StudentDemo1!
+ * - Principal: PrincipalDemo1!
+ * - Teacher:   TeacherDemo1!
  */
 const STUDENT_PASSWORD = "StudentDemo1!";
+const PRINCIPAL_PASSWORD = "PrincipalDemo1!";
+const TEACHER_PASSWORD = "TeacherDemo1!";
+const DEMO_SCHOOL_ID = "school-vzg-001";
 
 loadRootEnv();
 const pool = new Pool(getPoolConfig());
@@ -247,6 +254,62 @@ const SEED_STUDENTS: SeedStudent[] = [
 ];
 
 type SeedUser = { id: string; email: string };
+
+/**
+ * Demo Principal (ADMIN) and Teacher (TEACHER) accounts.
+ * Same idempotent upsert process as the student demo accounts, so re-running
+ * `npm run db:seed` refreshes their names/passwords without duplicates.
+ */
+async function seedDemoStaff(db: PoolClient) {
+  const principalHash = await bcrypt.hash(PRINCIPAL_PASSWORD, 10);
+  const teacherHash = await bcrypt.hash(TEACHER_PASSWORD, 10);
+
+  const { rows: principalRows } = await db.query<SeedUser>(
+    `INSERT INTO "User"
+       ("id", "email", "name", "role", "passwordHash", "emailVerifiedAt")
+     VALUES ($1, $2, $3, 'ADMIN'::"UserRole", $4, $5::timestamp)
+     ON CONFLICT ("email") DO UPDATE SET
+       "name" = EXCLUDED."name",
+       "role" = EXCLUDED."role",
+       "passwordHash" = EXCLUDED."passwordHash",
+       "emailVerifiedAt" = EXCLUDED."emailVerifiedAt"
+     RETURNING "id", "email"`,
+    [newId(), "principal@vidya.test", "Principal", principalHash, iso(new Date())]
+  );
+  const principal = principalRows[0]!;
+
+  await db.query(
+    `INSERT INTO "AdminProfile"
+       ("id", "userId", "schoolId", "designation", "phone", "updatedAt")
+     VALUES ($1, $2, $3, 'Principal', $4, (NOW() AT TIME ZONE 'UTC'))
+     ON CONFLICT ("userId") DO UPDATE SET
+       "schoolId" = EXCLUDED."schoolId",
+       "designation" = EXCLUDED."designation",
+       "phone" = EXCLUDED."phone",
+       "updatedAt" = EXCLUDED."updatedAt"`,
+    [newId(), principal.id, DEMO_SCHOOL_ID, "9876500000"]
+  );
+
+  const { rows: teacherRows } = await db.query<SeedUser>(
+    `INSERT INTO "User"
+       ("id", "email", "name", "role", "passwordHash", "emailVerifiedAt")
+     VALUES ($1, $2, $3, 'TEACHER'::"UserRole", $4, $5::timestamp)
+     ON CONFLICT ("email") DO UPDATE SET
+       "name" = EXCLUDED."name",
+       "role" = EXCLUDED."role",
+       "passwordHash" = EXCLUDED."passwordHash",
+       "emailVerifiedAt" = EXCLUDED."emailVerifiedAt"
+     RETURNING "id", "email"`,
+    [newId(), "teacher@vidya.test", "Teacher", teacherHash, iso(new Date())]
+  );
+  const teacher = teacherRows[0]!;
+
+  console.log("Seeded demo staff accounts:");
+  console.log(`  ${principal.email.padEnd(28)}  Principal  (admin)`);
+  console.log(`  ${teacher.email.padEnd(28)}  Teacher    (faculty)`);
+
+  return { principal, teacher };
+}
 
 async function upsertStudentUser(
   db: PoolClient,
@@ -650,6 +713,7 @@ async function main() {
     await db.query("BEGIN");
 
     await seedSchools(db);
+    await seedDemoStaff(db);
     const students = await seedUsers(db);
     await seedCurriculum(db);
     await seedStudentProfiles(db, students);
@@ -658,7 +722,10 @@ async function main() {
 
     await db.query("COMMIT");
 
-    console.log("\nSeeded student accounts (password: StudentDemo1!):\n");
+    console.log("\nSeeded demo accounts:\n");
+    console.log("  principal@vidya.test             Principal        (password: PrincipalDemo1!)");
+    console.log("  teacher@vidya.test               Teacher          (password: TeacherDemo1!)\n");
+    console.log("Seeded student accounts (password: StudentDemo1!):\n");
     for (const { profile } of students) {
       console.log(
         `  ${profile.email.padEnd(32)}  ${`${profile.firstName} ${profile.lastName}`.padEnd(16)}  ${profile.activeClassId}${

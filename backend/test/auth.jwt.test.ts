@@ -24,9 +24,18 @@ describe("access tokens", () => {
     expect(exp - iat).toBe(15 * 60);
   });
 
-  it("rejects non-student roles", () => {
+  it("round-trips an admin payload", () => {
+    const token = signAccessToken({ sub: "u2", email: "p@b.co", role: "ADMIN" });
+    expect(verifyAccessToken(token)).toEqual({
+      sub: "u2",
+      email: "p@b.co",
+      role: "ADMIN",
+    });
+  });
+
+  it("rejects unknown roles", () => {
     const forged = jwt.sign(
-      { sub: "u1", email: "a@b.co", role: "ADMIN" },
+      { sub: "u1", email: "a@b.co", role: "PARENT" },
       "dev-only-jwt-secret-change-me"
     );
     expect(() => verifyAccessToken(forged)).toThrow();

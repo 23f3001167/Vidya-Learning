@@ -1,6 +1,6 @@
 # @vidya/api
 
-Standalone NestJS 11 + Fastify 5 backend API and PostgreSQL database engine for Vidya (student-only).
+Standalone NestJS 11 + Fastify 5 backend API and PostgreSQL database engine for Vidya (student + admin/principal surfaces).
 
 ## Setup & Run (Standalone)
 

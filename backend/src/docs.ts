@@ -10,9 +10,10 @@ export function setupApiDocs(app: NestFastifyApplication): void {
   const swaggerConfig = new DocumentBuilder()
     .setTitle("Vidya API")
     .setDescription(
-      "Vidya student learning API (`/api/v1`). Student-only: login with provisioned " +
-        "credentials (no self-registration), JWT access + rotating refresh tokens. " +
-        "Modules: auth, students (onboarding, profile, avatar, settings, reading progress, " +
+      "Vidya API (`/api/v1`). Student + Admin surfaces. Students log in with provisioned " +
+        "credentials (no self-registration); admins/principals self-register an organisation. " +
+        "JWT access + rotating refresh tokens. Modules: student auth, admin auth (organisation " +
+        "signup), students (onboarding, profile, avatar, settings, reading progress, " +
         "bookmarks), schools directory, curriculum (classes → subjects → chapters → sections), " +
         "notifications, and support complaints. Health checks at /health and /health/db."
     )
