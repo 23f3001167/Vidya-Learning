@@ -14,8 +14,8 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import Colors from '../constants/colors';
 import { BrandMark } from '../components/BrandMark';
 import { FormField } from '../components/FormField';
-import { useAdminAuth } from '../hooks/useAdminAuth';
-import type { RootStackParamList } from '../types/navigation';
+import { useAdminAuth } from '../../backend/hooks/useAdminAuth';
+import type { RootStackParamList } from '../navigation/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Signup'>;
 

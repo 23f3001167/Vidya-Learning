@@ -31,10 +31,10 @@ import {
 } from '@expo-google-fonts/inter';
 import { NavigationContainer } from '@react-navigation/native';
 import { Provider } from 'react-redux';
-import { store } from './src/store';
-import { AdminAuthProvider } from './src/hooks/useAdminAuth';
-import { RootNavigator } from './src/navigation/RootNavigator';
-import Colors from './src/constants/colors';
+import { store } from './src/backend/store';
+import { AdminAuthProvider } from './src/backend/hooks/useAdminAuth';
+import { RootNavigator } from './src/frontend/navigation/RootNavigator';
+import Colors from './src/frontend/constants/colors';
 
 /** Desktop browsers get a phone-sized frame instead of a stretched layout. */
 const PHONE_FRAME_WIDTH = 430;

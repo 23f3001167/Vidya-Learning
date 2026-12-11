@@ -1,6 +1,6 @@
 import { configureStore } from '@reduxjs/toolkit';
 import { TypedUseSelectorHook, useDispatch, useSelector } from 'react-redux';
-import { setOnAuthCleared } from '../services/apiClient';
+import { setOnAuthCleared } from '../api/apiClient';
 import adminAuthReducer, { forceAdminLogout } from './slices/adminAuthSlice';
 
 export const store = configureStore({

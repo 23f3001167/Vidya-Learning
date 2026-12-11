@@ -7,7 +7,7 @@ import {
   adminAuthApi,
   getApiErrorMessage,
   setApiAccessToken,
-} from '../../services/apiClient';
+} from '../../api/apiClient';
 import type {
   AdminAuthResponse,
   AdminLoginInput,

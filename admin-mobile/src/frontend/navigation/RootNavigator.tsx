@@ -1,8 +1,8 @@
 import React from 'react';
 import { View, ActivityIndicator } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { RootStackParamList } from '../types/navigation';
-import { useAdminAuth } from '../hooks/useAdminAuth';
+import { RootStackParamList } from './types';
+import { useAdminAuth } from '../../backend/hooks/useAdminAuth';
 import Colors from '../constants/colors';
 
 import { AdminLoginScreen } from '../screens/AdminLoginScreen';

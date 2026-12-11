@@ -13,7 +13,7 @@ export const BrandMark: React.FC<BrandMarkProps> = ({ badge }) => (
       style={{ width: 56, height: 56 }}
     >
       <Image
-        source={require('../../assets/logo.png')}
+        source={require('../../../assets/logo.png')}
         className="w-10 h-10"
         style={{ width: 40, height: 40 }}
         resizeMode="contain"

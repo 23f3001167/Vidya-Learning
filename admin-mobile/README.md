@@ -25,13 +25,30 @@ Demo principal (after `npm run db:seed` in `backend/`): `principal@vidya.test` /
 
 ## Structure
 
+The app source is split into a UI layer (`frontend/`) and a data/API layer
+(`backend/`), so screens never talk to axios or Redux directly.
+
 ```
-App.tsx                        fonts, phone frame, providers
-src/navigation/RootNavigator   auth-gated stack
-src/screens                    login, signup, dashboard
-src/components                 BrandMark, FormField
-src/services/apiClient.ts      axios + token refresh + API helpers
-src/store                      Redux Toolkit adminAuth slice
-src/hooks/useAdminAuth.tsx     auth context for screens
-src/constants/colors.ts        shared design tokens
+App.tsx                             fonts, phone frame, providers
+
+src/frontend/                       presentation only
+  navigation/RootNavigator.tsx      auth-gated stack
+  navigation/types.ts               screen param list
+  screens/                          login, signup, dashboard
+  components/                       BrandMark, FormField
+  constants/colors.ts               design tokens
+
+src/backend/                        data, state and API access
+  api/apiClient.ts                  axios instance + token refresh + endpoints
+  hooks/useAdminAuth.tsx            auth context consumed by screens
+  store/index.ts                    Redux Toolkit store
+  store/slices/adminAuthSlice.ts    session, profile and status state
+  types/auth.ts                     request/response types shared with the API
+
+assets/                             logo and static files
 ```
+
+Rule of thumb: add UI to `frontend/`, add requests/state/types to `backend/`.
+A new screen imports `useAdminAuth` (or a future hook) and never calls the API
+client directly.
+

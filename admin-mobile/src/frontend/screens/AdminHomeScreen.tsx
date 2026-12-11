@@ -8,7 +8,7 @@ import {
 import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Colors from '../constants/colors';
-import { useAdminAuth } from '../hooks/useAdminAuth';
+import { useAdminAuth } from '../../backend/hooks/useAdminAuth';
 
 type IconName = React.ComponentProps<typeof MaterialIcons>['name'];
 
