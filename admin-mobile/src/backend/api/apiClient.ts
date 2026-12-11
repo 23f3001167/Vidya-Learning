@@ -264,6 +264,10 @@ export const adminAuthApi = {
       // best effort
     }
   },
+  createStudent: async (name: string, email: string): Promise<AdminAuthResponse> => {
+    const res = await api.post<AdminAuthResponse>('/api/v1/admin/auth/create-student', { name, email });
+    return res.data;
+  },
 };
 
 export default api;
