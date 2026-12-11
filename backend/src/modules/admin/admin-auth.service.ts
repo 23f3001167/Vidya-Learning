@@ -285,6 +285,32 @@ export class AdminAuthService {
     return { success: true };
   }
 
+  /** Create a new student account with demo credentials. */
+  async createStudent(name: string, email: string) {
+    const studentHash = await bcrypt.hash("StudentDemo1!", BCRYPT_ROUNDS);
+    const studentId = newId();
+
+    await this.db.query(
+      `INSERT INTO "User"
+          ("id", "email", "name", "role", "passwordHash", "emailVerifiedAt")
+        VALUES ($1, $2, $3, 'STUDENT'::"UserRole", $4, (NOW() AT TIME ZONE 'UTC'))`,
+      [studentId, email, name, studentHash]
+    );
+
+    // Optionally create a student profile linked to the school
+    // await this.db.query(`INSERT INTO "StudentProfile" ...);
+
+    const user = await this.findAdminUserById(studentId);
+    if (!user) this.fail("Could not create the student account.", 500);
+
+    const refreshToken = await this.issueRefreshToken(studentId);
+    return {
+      accessToken: this.issueAccessToken(user),
+      refreshToken,
+      user: this.toUserDto(user),
+    };
+  }
+
   async me(userId: string) {
     const user = await this.findAdminUserById(userId);
     if (!user || (user.role !== "ADMIN" && user.role !== "SUPER_ADMIN")) {
