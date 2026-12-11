@@ -11,6 +11,7 @@ on:
     paths:
       - "student-web/**"
       - ".github/workflows/student-web-ci.yml"
+  workflow_dispatch:
 
 jobs:
   student-web:

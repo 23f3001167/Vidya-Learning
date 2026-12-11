@@ -11,6 +11,7 @@ on:
     paths:
       - "admin-mobile/**"
       - ".github/workflows/admin-mobile-ci.yml"
+  workflow_dispatch:
 
 jobs:
   admin-mobile:

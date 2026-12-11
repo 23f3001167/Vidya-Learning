@@ -11,6 +11,7 @@ on:
     paths:
       - "student-mobile/**"
       - ".github/workflows/student-mobile-ci.yml"
+  workflow_dispatch:
 
 jobs:
   student-mobile:
