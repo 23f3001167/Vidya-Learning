@@ -3,7 +3,6 @@ export type RootStackParamList = {
   Login: undefined;
   Signup: undefined;
   Home: undefined;
-  TeacherLogin: undefined;
-  TeacherSignup: undefined;
-  TeacherHome: undefined;
+  AddAccount: { role: 'STUDENT' | 'TEACHER' };
+  EditProfile: undefined;
 };

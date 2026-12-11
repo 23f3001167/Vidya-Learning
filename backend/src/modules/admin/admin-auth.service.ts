@@ -7,6 +7,7 @@ import { DbService, SQL_NOW_UTC } from "../../db/db.service";
 import { hashRefreshToken } from "../auth/auth.service";
 import { refreshTokenTtlMs, signAccessToken } from "../auth/jwt";
 import type { UserRole } from "../auth/roles";
+import { isStaffRole } from "./staff-role.guard";
 import type {
   AdminLoginBody,
   AdminSignupBody,
@@ -39,7 +40,7 @@ type AdminUserWithSchoolRow = Omit<AdminUserRow, "passwordHash"> & {
 const USER_COLUMNS = `"id", "email", "name", "role", "passwordHash", "emailVerifiedAt"`;
 
 const ADMIN_USER_SELECT = `
-  SELECT u."id", u."email", u."name", u."role",
+  SELECT u."id", u."email", u."name", u."role", u."emailVerifiedAt",
          p."designation", p."phone", p."avatarUrl",
          s."id" AS "schoolId", s."name" AS "schoolName",
          s."udiseCode" AS "schoolCode", s."district", s."mandal", s."address"
@@ -217,10 +218,7 @@ export class AdminAuthService {
       [email]
     );
 
-    const isAdminRole =
-      user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
-    const isTeacherRole = user?.role === "TEACHER";
-    if (!user || (!isAdminRole && !isTeacherRole)) {
+    if (!user || !isStaffRole(user.role)) {
       this.fail("Invalid email or password", 401);
     }
 
@@ -262,9 +260,7 @@ export class AdminAuthService {
       `SELECT ${USER_COLUMNS} FROM "User" WHERE "id" = $1`,
       [claimed.userId]
     );
-    const isAdminRole =
-      user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
-    if (!user || !isAdminRole) {
+    if (!user || !isStaffRole(user.role) || !user.emailVerifiedAt) {
       this.fail("Invalid or expired refresh token", 401);
     }
 
@@ -285,35 +281,9 @@ export class AdminAuthService {
     return { success: true };
   }
 
-  /** Create a new student account with demo credentials. */
-  async createStudent(name: string, email: string) {
-    const studentHash = await bcrypt.hash("StudentDemo1!", BCRYPT_ROUNDS);
-    const studentId = newId();
-
-    await this.db.query(
-      `INSERT INTO "User"
-          ("id", "email", "name", "role", "passwordHash", "emailVerifiedAt")
-        VALUES ($1, $2, $3, 'STUDENT'::"UserRole", $4, (NOW() AT TIME ZONE 'UTC'))`,
-      [studentId, email, name, studentHash]
-    );
-
-    // Optionally create a student profile linked to the school
-    // await this.db.query(`INSERT INTO "StudentProfile" ...`);
-
-    const user = await this.findAdminUserById(studentId);
-    if (!user) this.fail("Could not create the student account.", 500);
-
-    const refreshToken = await this.issueRefreshToken(studentId);
-    return {
-      accessToken: this.issueAccessToken(user),
-      refreshToken,
-      user: this.toUserDto(user),
-    };
-  }
-
   async me(userId: string) {
     const user = await this.findAdminUserById(userId);
-    if (!user || (user.role !== "ADMIN" && user.role !== "SUPER_ADMIN")) {
+    if (!user || !isStaffRole(user.role) || !user.emailVerifiedAt) {
       this.fail("Unauthorized", 401);
     }
     return { user: this.toUserDto(user) };

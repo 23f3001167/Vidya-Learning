@@ -26,6 +26,25 @@ Demo principal (after `npm run db:seed` in `backend/`): `principal@vidya.test` /
 
 ## Structure
 
+## Staff account management
+
+Principals and teachers use the same sign-in screen. After signing in:
+
+- Principals/admins can create students and teachers in their linked school.
+- Teachers can create students in their linked school.
+- **Edit Profile** saves name, email, phone and designation/subject.
+- Email/password changes require the current password. A password change
+  revokes refresh sessions and signs out the current app.
+- Roles and school assignments cannot be changed through profile editing.
+
+Account creation uses a password entered by the creator, returns no login
+tokens, and preserves the creator's session. New students complete onboarding
+in the student portal. Existing demo credentials remain available; migration
+`012_staff_provisioning.sql` links the demo teacher to the principal's school.
+
+Backend routes: `POST /api/v1/admin/students`, `POST /api/v1/admin/teachers`,
+and `PATCH /api/v1/admin/profile`. Run backend migrations before starting.
+
 The app source is split into a UI layer (`frontend/`) and a data/API layer
 (`backend/`), so screens never talk to axios or Redux directly.
 

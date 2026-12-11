@@ -62,7 +62,7 @@ export const AdminLoginScreen: React.FC<Props> = ({ navigation }) => {
   const handleLogin = async () => {
     if (loading) return;
     if (!validate()) {
-      setErrorMessage('Please enter your admin email address and password.');
+      setErrorMessage('Please enter your staff email address and password.');
       return;
     }
 
@@ -94,7 +94,7 @@ export const AdminLoginScreen: React.FC<Props> = ({ navigation }) => {
         showsVerticalScrollIndicator={false}
       >
         <View className="w-full max-w-sm self-center my-auto">
-          <BrandMark badge="Admin Portal · AP SCERT" />
+          <BrandMark badge="Principal & Teacher Portal · AP SCERT" />
 
           <View className="bg-white rounded-2xl border border-border/80 p-5 shadow-sm">
             <View className="mb-4">
@@ -115,7 +115,7 @@ export const AdminLoginScreen: React.FC<Props> = ({ navigation }) => {
             ) : null}
 
             <FormField
-              label="Admin Email"
+              label="Staff Email"
               value={email}
               onChangeText={(text) => {
                 setEmail(text);
@@ -185,7 +185,7 @@ export const AdminLoginScreen: React.FC<Props> = ({ navigation }) => {
               {loading ? (
                 <ActivityIndicator color={Colors.white} size="small" />
               ) : (
-                <Text className="font-manrope-bold text-sm text-white">Sign In as Admin</Text>
+                <Text className="font-manrope-bold text-sm text-white">Sign In</Text>
               )}
             </TouchableOpacity>
 

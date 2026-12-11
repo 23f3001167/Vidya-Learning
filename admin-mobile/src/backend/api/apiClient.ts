@@ -6,6 +6,8 @@ import type {
   AdminMeResponse,
   AdminRefreshResponse,
   AdminSignupInput,
+  CreateStudentInput, CreateTeacherInput, CreatedAccountResponse,
+  UpdateStaffProfileInput, UpdateStaffProfileResponse,
 } from '../types/auth';
 
 export const ADMIN_TOKEN_KEY = '@vidya_admin_auth_token';
@@ -264,8 +266,19 @@ export const adminAuthApi = {
       // best effort
     }
   },
-  createStudent: async (name: string, email: string): Promise<AdminAuthResponse> => {
-    const res = await api.post<AdminAuthResponse>('/api/v1/admin/auth/create-student', { name, email });
+};
+
+export const staffApi = {
+  createStudent: async (input: CreateStudentInput): Promise<CreatedAccountResponse> => {
+    const res = await api.post<CreatedAccountResponse>('/api/v1/admin/students', input);
+    return res.data;
+  },
+  createTeacher: async (input: CreateTeacherInput): Promise<CreatedAccountResponse> => {
+    const res = await api.post<CreatedAccountResponse>('/api/v1/admin/teachers', input);
+    return res.data;
+  },
+  updateProfile: async (input: UpdateStaffProfileInput): Promise<UpdateStaffProfileResponse> => {
+    const res = await api.patch<UpdateStaffProfileResponse>('/api/v1/admin/profile', input);
     return res.data;
   },
 };
