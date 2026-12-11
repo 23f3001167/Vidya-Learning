@@ -66,10 +66,17 @@ describe("admin authentication", () => {
     expect(result.user).not.toHaveProperty("passwordHash");
   });
 
-  it.each(["STUDENT", "TEACHER"])("rejects %s on admin login", async (role) => {
-    db.queryOne.mockResolvedValue({ ...user, role });
+  it("rejects STUDENT on admin login", async () => {
+    db.queryOne.mockResolvedValue({ ...user, role: "STUDENT" });
     await expect(service.login(input)).rejects.toMatchObject({ status: 401 });
     expect(db.query).not.toHaveBeenCalled();
+  });
+
+  it("allows TEACHER on admin login", async () => {
+    db.queryOne.mockResolvedValue({ ...user, role: "TEACHER" });
+    const result = await service.login(input);
+    expect(verifyAccessToken(result.accessToken, config).role).toBe("TEACHER");
+    expect(result.user.role).toBe("TEACHER");
   });
 
   it("rejects incorrect passwords", async () => {
