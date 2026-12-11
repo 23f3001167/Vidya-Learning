@@ -1,5 +1,5 @@
 // Exact Figma Make Project Colors & Tokens
-export const Colors = {
+const Colors = {
   // Brand & Actions
   primary: '#b95d3f',               // Primary Terracotta - Buttons, active icons, brand marks
   primaryDark: '#91452f',           // Dark Terracotta - Hero cards, pressed states, active highlights

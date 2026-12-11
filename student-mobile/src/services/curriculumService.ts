@@ -353,7 +353,7 @@ export const searchCurriculum = (query: string, classId?: string) => {
   if (!query || query.trim() === '') return [];
   const lowerQuery = query.toLowerCase().trim();
 
-  const results: Array<{
+  const results: {
     type: 'subject' | 'chapter';
     id: string;
     title: string;
@@ -361,7 +361,7 @@ export const searchCurriculum = (query: string, classId?: string) => {
     classId: string;
     subjectId: string;
     chapterId?: string;
-  }> = [];
+  }[] = [];
 
   const classesToSearch = classId
     ? classesCache.filter((c) => c.id === classId)

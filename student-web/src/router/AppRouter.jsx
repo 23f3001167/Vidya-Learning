@@ -1,23 +1,25 @@
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { AppLayout } from '../components/layout/AppLayout';
 import { LandingPage } from '../pages/LandingPage';
 import { LoginPage } from '../pages/LoginPage';
-import { StudentOnboardingPage } from '../pages/StudentOnboardingPage';
-import { DashboardPage } from '../pages/DashboardPage';
-import { ProfilePage } from '../pages/ProfilePage';
-import { CoursesPage } from '../pages/CoursesPage';
-import { SubjectDetailsPage } from '../pages/SubjectDetailsPage';
-import { ChapterReaderPage } from '../pages/ChapterReaderPage';
-import { BookmarksPage } from '../pages/BookmarksPage';
-import { NotificationsPage } from '../pages/NotificationsPage';
-import { SettingsPage } from '../pages/SettingsPage';
-import { ContactPage } from '../pages/ContactPage';
-import { StudyMaterialsPage } from '../pages/StudyMaterialsPage';
 import { ProtectedRoute } from './ProtectedRoute';
+
+const StudentOnboardingPage = lazy(() => import('../pages/StudentOnboardingPage').then(m => ({ default: m.StudentOnboardingPage })));
+const DashboardPage = lazy(() => import('../pages/DashboardPage').then(m => ({ default: m.DashboardPage })));
+const ProfilePage = lazy(() => import('../pages/ProfilePage').then(m => ({ default: m.ProfilePage })));
+const CoursesPage = lazy(() => import('../pages/CoursesPage').then(m => ({ default: m.CoursesPage })));
+const SubjectDetailsPage = lazy(() => import('../pages/SubjectDetailsPage').then(m => ({ default: m.SubjectDetailsPage })));
+const ChapterReaderPage = lazy(() => import('../pages/ChapterReaderPage').then(m => ({ default: m.ChapterReaderPage })));
+const BookmarksPage = lazy(() => import('../pages/BookmarksPage').then(m => ({ default: m.BookmarksPage })));
+const NotificationsPage = lazy(() => import('../pages/NotificationsPage').then(m => ({ default: m.NotificationsPage })));
+const SettingsPage = lazy(() => import('../pages/SettingsPage').then(m => ({ default: m.SettingsPage })));
+const ContactPage = lazy(() => import('../pages/ContactPage').then(m => ({ default: m.ContactPage })));
+const StudyMaterialsPage = lazy(() => import('../pages/StudyMaterialsPage').then(m => ({ default: m.StudyMaterialsPage })));
 
 export function AppRouter() {
   return (
+    <Suspense fallback={<div role="status" className="p-8 text-center">Loading page…</div>}>
     <Routes>
         {/* Public Landing & Marketing Pages */}
         <Route path="/" element={<LandingPage />} />
@@ -60,6 +62,7 @@ export function AppRouter() {
           <Route path="/contact" element={<ContactPage />} />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Route>
-      </Routes>
+       </Routes>
+    </Suspense>
   );
 }

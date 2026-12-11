@@ -17,7 +17,6 @@ import { useLearningProgress } from '../hooks/useLearningProgress';
 import { useAppDispatch, useAppSelector, fetchChapterThunk } from '../store';
 import { getApiErrorMessage } from '../services/apiClient';
 import { showAlert } from '../utils/dialog';
-import { recordChapterVisit } from '../services/progressService';
 import { RootStackParamList } from '../types/navigation';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ChapterDetails'>;

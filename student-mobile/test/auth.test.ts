@@ -32,15 +32,12 @@ class MockStorage {
 
 describe('Student Authentication & Session Gate', () => {
   let mockStorage: MockStorage;
-  let mockFetch: (url: string, init?: RequestInit) => Promise<Response>;
-  let originalFetch: typeof globalThis.fetch;
 
   const AUTH_TOKEN_KEY = '@vidya_student_auth_token';
   const AUTH_USER_KEY = '@vidya_student_user';
 
   beforeEach(() => {
     mockStorage = new MockStorage();
-    originalFetch = globalThis.fetch;
   });
 
   it('1. Successful Login: authenticates via POST /api/v1/auth/login and stores session', async () => {

@@ -71,6 +71,8 @@ export const useLearningProgress = () => {
   );
 
   const loading = isAuthenticated && studentLoading && !profile;
+  const hasProfile = Boolean(profile);
+  const profileClassId = profile?.activeClassId;
 
   // Fetch profile, progress and bookmarks.
   const refreshData = useCallback(
@@ -84,7 +86,7 @@ export const useLearningProgress = () => {
       const now = Date.now();
       const userChanged = lastFetchedUserId !== userId;
       const isStale =
-        force || userChanged || !profile || now - lastFetchedAt > CACHE_TTL_MS;
+        force || userChanged || !hasProfile || now - lastFetchedAt > CACHE_TTL_MS;
 
       if (!isStale) {
         return;
@@ -117,7 +119,7 @@ export const useLearningProgress = () => {
           (profileResult.status === 'fulfilled'
             ? (profileResult.value as UserProfile | undefined)?.activeClassId
             : null) ||
-          profile?.activeClassId ||
+          profileClassId ||
           'class-8';
         if (targetClassId) {
           await dispatch(fetchSubjectsThunk(targetClassId)).unwrap().catch(() => {});
@@ -138,7 +140,7 @@ export const useLearningProgress = () => {
         }
       }
     },
-    [dispatch, isAuthenticated, userId]
+    [dispatch, isAuthenticated, userId, hasProfile, profileClassId]
   );
 
   useEffect(() => {

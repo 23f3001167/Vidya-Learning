@@ -1,7 +1,7 @@
 import { createSelector } from '@reduxjs/toolkit';
 import type { RootState } from './index';
 import { getEnrolledClassStats } from '../services/curriculumService';
-import { SchoolClass, ChapterProgress } from '../types/curriculum';
+import { SchoolClass } from '../types/curriculum';
 
 export interface RecentProgressItem {
   chapterId: string;

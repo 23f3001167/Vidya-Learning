@@ -1,4 +1,4 @@
-import axios, { AxiosInstance } from 'axios';
+import axios, { create, isAxiosError, type AxiosInstance } from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { resolveApiBaseUrl, hostFromExpoUri } from '../api-client';
 
@@ -18,6 +18,8 @@ const getPlatformOS = (): string => {
 
 const getDevHost = (): string | null => {
   try {
+    // Lazy loading keeps this module usable in the Node-based service tests.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const Constants = require('expo-constants').default;
     return (
       hostFromExpoUri(Constants.expoConfig?.hostUri) ||
@@ -75,7 +77,7 @@ export function getApiErrorMessage(
   fallback = 'Something went wrong. Please try again.'
 ): string {
   if (typeof error === 'string' && error.trim()) return sanitizeErrorMessage(error, fallback);
-  if (axios.isAxiosError(error)) {
+  if (isAxiosError(error)) {
     if (error.response?.status === 401) {
       return 'Incorrect email or password. Please try again.';
     }
@@ -115,12 +117,12 @@ export function getApiErrorMessage(
 
 /** True when the request never reached the server (offline, DNS, timeout). */
 export function isOfflineError(error: unknown): boolean {
-  return axios.isAxiosError(error) && !error.response;
+  return isAxiosError(error) && !error.response;
 }
 
 /** True when the server answered with a specific HTTP status. */
 export function isApiStatusError(error: unknown, status: number): boolean {
-  return axios.isAxiosError(error) && error.response?.status === status;
+  return isAxiosError(error) && error.response?.status === status;
 }
 
 export type ApiBookmarkType = 'chapter' | 'section' | 'formula';
@@ -154,7 +156,7 @@ export interface BookmarkMutationResponse {
   bookmark: ApiBookmark;
 }
 
-const axiosInstance: AxiosInstance = axios.create({
+const axiosInstance: AxiosInstance = create({
   baseURL: getApiBaseUrl(),
   timeout: 15000,
   headers: {
@@ -182,7 +184,7 @@ axiosInstance.interceptors.request.use(
       try {
         token = await AsyncStorage.getItem(AUTH_TOKEN_KEY);
         if (token) inMemoryAccessToken = token;
-      } catch (e) {
+      } catch {
         // ignore storage read failure
       }
     }
@@ -196,7 +198,7 @@ axiosInstance.interceptors.request.use(
 
 // Token refresh on 401 response
 let isRefreshing = false;
-let failedQueue: Array<{ resolve: (token: string) => void; reject: (err: any) => void }> = [];
+let failedQueue: { resolve: (token: string) => void; reject: (err: any) => void }[] = [];
 let onAuthCleared: (() => void) | null = null;
 
 /** Wire Redux (or other) logout when refresh clears stored tokens. */

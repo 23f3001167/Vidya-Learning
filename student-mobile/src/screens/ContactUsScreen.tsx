@@ -24,11 +24,11 @@ type Props = NativeStackScreenProps<RootStackParamList, 'ContactUs'>;
 
 const CLASSES = [6, 7, 8, 9, 10] as const;
 
-const CATEGORIES: Array<{
+const CATEGORIES: {
   value: string;
   label: string;
   icon: keyof typeof MaterialIcons.glyphMap;
-}> = [
+}[] = [
   { value: 'technical_issue', label: 'Technical issue', icon: 'build-circle' },
   { value: 'textbook_access', label: 'Textbook / soft copy', icon: 'menu-book' },
   { value: 'recorded_classes', label: 'Recorded classes', icon: 'videocam' },

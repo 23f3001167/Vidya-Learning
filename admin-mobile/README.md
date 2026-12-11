@@ -16,6 +16,7 @@ cp .env.example .env   # EXPO_PUBLIC_API_URL=http://localhost:4000
 npm run web            # Expo web
 npm start              # Expo Go / dev build
 npm run typecheck
+npm test               # auth/session regression tests
 npm run lint
 ```
 

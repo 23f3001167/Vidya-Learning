@@ -8,6 +8,9 @@ import Colors from '../constants/colors';
 import { AdminLoginScreen } from '../screens/AdminLoginScreen';
 import { AdminSignupScreen } from '../screens/AdminSignupScreen';
 import { AdminHomeScreen } from '../screens/AdminHomeScreen';
+import { TeacherLoginScreen } from '../screens/TeacherLoginScreen';
+import { TeacherSignupScreen } from '../screens/TeacherSignupScreen';
+import { TeacherHomeScreen } from '../screens/TeacherHomeScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -34,10 +37,13 @@ export const RootNavigator: React.FC = () => {
         <Stack.Group>
           <Stack.Screen name="Login" component={AdminLoginScreen} options={{ animation: 'none' }} />
           <Stack.Screen name="Signup" component={AdminSignupScreen} />
+          <Stack.Screen name="TeacherLogin" component={TeacherLoginScreen} options={{ animation: 'none' }} />
+          <Stack.Screen name="TeacherSignup" component={TeacherSignupScreen} />
         </Stack.Group>
       ) : (
         <Stack.Group>
           <Stack.Screen name="Home" component={AdminHomeScreen} options={{ animation: 'fade' }} />
+          <Stack.Screen name="TeacherHome" component={TeacherHomeScreen} options={{ animation: 'fade' }} />
         </Stack.Group>
       )}
     </Stack.Navigator>

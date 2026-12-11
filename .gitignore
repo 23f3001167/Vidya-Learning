@@ -1,5 +1,6 @@
 .DS_Store
 Thumbs.db
+desktop.ini
 
 # Dependencies & build output
 node_modules/

@@ -1,7 +1,7 @@
 import { configureStore } from '@reduxjs/toolkit';
 import { TypedUseSelectorHook, useDispatch, useSelector } from 'react-redux';
-import { setOnAuthCleared } from '../api/apiClient';
-import adminAuthReducer, { forceAdminLogout } from './slices/adminAuthSlice';
+import { setOnAuthCleared, setOnTokensRefreshed } from '../api/apiClient';
+import adminAuthReducer, { forceAdminLogout, updateAdminTokens } from './slices/adminAuthSlice';
 
 export const store = configureStore({
   reducer: {
@@ -13,6 +13,10 @@ export const store = configureStore({
 
 setOnAuthCleared(() => {
   store.dispatch(forceAdminLogout());
+});
+
+setOnTokensRefreshed((tokens) => {
+  store.dispatch(updateAdminTokens(tokens));
 });
 
 export type RootState = ReturnType<typeof store.getState>;

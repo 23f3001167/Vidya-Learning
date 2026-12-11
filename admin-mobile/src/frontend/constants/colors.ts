@@ -1,5 +1,5 @@
 // Shared Vidya design tokens — identical to the student app.
-export const Colors = {
+const Colors = {
   // Brand & Actions
   primary: '#b95d3f',
   primaryDark: '#91452f',

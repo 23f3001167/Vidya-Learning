@@ -15,7 +15,7 @@ const BottomNavComponent: React.FC<BottomNavProps> = ({ activeTab = 'Home', navi
   const insets = useSafeAreaInsets();
   const bottomInset = Math.max(insets.bottom, Platform.OS === 'ios' ? 18 : 8);
 
-  const tabs: Array<{ key: BottomNavTab; label: string; icon: keyof typeof MaterialIcons.glyphMap }> = [
+  const tabs: { key: BottomNavTab; label: string; icon: keyof typeof MaterialIcons.glyphMap }[] = [
     { key: 'Home', label: 'Home', icon: 'home' },
     { key: 'Learn', label: 'Learn', icon: 'auto-stories' },
     { key: 'Profile', label: 'Profile', icon: 'person' },

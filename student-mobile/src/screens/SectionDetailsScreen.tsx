@@ -49,7 +49,7 @@ export const SectionDetailsScreen: React.FC<Props> = ({ route, navigation }) => 
     if (classId && subjectId && chapterId) {
       recordVisit(classId, subjectId, chapterId);
     }
-  }, [classId, subjectId, chapterId]);
+  }, [classId, subjectId, chapterId, recordVisit]);
 
   const result = getSectionById(sectionId);
   const section = result?.section;

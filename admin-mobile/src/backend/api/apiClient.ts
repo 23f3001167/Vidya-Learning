@@ -1,4 +1,4 @@
-import axios, { AxiosInstance } from 'axios';
+import axios, { create, isAxiosError, type AxiosInstance } from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type {
   AdminAuthResponse,
@@ -101,7 +101,7 @@ export function getApiErrorMessage(
   error: unknown,
   fallback = 'Something went wrong. Please try again.'
 ): string {
-  if (axios.isAxiosError(error)) {
+  if (isAxiosError(error)) {
     const data: unknown = error.response?.data;
     if (typeof data === 'object' && data !== null && !Array.isArray(data)) {
       const record = data as Record<string, unknown>;
@@ -119,7 +119,7 @@ export function getApiErrorMessage(
   return fallback;
 }
 
-export const api: AxiosInstance = axios.create({
+export const api: AxiosInstance = create({
   baseURL: getApiBaseUrl(),
   timeout: 15000,
   headers: {
@@ -158,6 +158,11 @@ api.interceptors.request.use(async (config) => {
 let isRefreshing = false;
 let failedQueue: { resolve: (token: string) => void; reject: (err: unknown) => void }[] = [];
 let onAuthCleared: (() => void) | null = null;
+let onTokensRefreshed: ((tokens: AdminRefreshResponse) => void) | null = null;
+
+export function setOnTokensRefreshed(handler: (tokens: AdminRefreshResponse) => void): void {
+  onTokensRefreshed = handler;
+}
 
 export function setOnAuthCleared(handler: (() => void) | null): void {
   onAuthCleared = handler;
@@ -202,7 +207,8 @@ api.interceptors.response.use(
 
         const refreshRes = await axios.post<AdminRefreshResponse>(
           `${getApiBaseUrl()}/api/v1/admin/auth/refresh`,
-          { refreshToken }
+          { refreshToken },
+          { timeout: 15000 }
         );
 
         await AsyncStorage.setItem(ADMIN_TOKEN_KEY, refreshRes.data.accessToken);
@@ -212,6 +218,7 @@ api.interceptors.response.use(
         );
 
         setApiAccessToken(refreshRes.data.accessToken);
+        onTokensRefreshed?.(refreshRes.data);
         processQueue(null, refreshRes.data.accessToken);
 
         originalRequest.headers.Authorization = `Bearer ${refreshRes.data.accessToken}`;

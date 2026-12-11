@@ -9,11 +9,6 @@ import {
   useWindowDimensions,
 } from 'react-native';
 
-LogBox.ignoreLogs([
-  'ImageBackground is deprecated',
-  'Found screens with the same name nested inside one another',
-]);
-
 import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import {
@@ -35,6 +30,11 @@ import { store } from './src/backend/store';
 import { AdminAuthProvider } from './src/backend/hooks/useAdminAuth';
 import { RootNavigator } from './src/frontend/navigation/RootNavigator';
 import Colors from './src/frontend/constants/colors';
+
+LogBox.ignoreLogs([
+  'ImageBackground is deprecated',
+  'Found screens with the same name nested inside one another',
+]);
 
 /** Desktop browsers get a phone-sized frame instead of a stretched layout. */
 const PHONE_FRAME_WIDTH = 430;

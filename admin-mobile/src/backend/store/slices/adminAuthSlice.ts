@@ -1,4 +1,4 @@
-import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
+import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   ADMIN_REFRESH_TOKEN_KEY,
@@ -11,6 +11,7 @@ import {
 import type {
   AdminAuthResponse,
   AdminLoginInput,
+  AdminRefreshResponse,
   AdminSignupInput,
   AdminUser,
 } from '../../types/auth';
@@ -94,7 +95,11 @@ export const checkAdminSessionThunk = createAsyncThunk<
   try {
     const me = await adminAuthApi.me();
     await AsyncStorage.setItem(ADMIN_USER_KEY, JSON.stringify(me.user));
-    return { accessToken: token, refreshToken, user: me.user };
+    return {
+      accessToken: (await AsyncStorage.getItem(ADMIN_TOKEN_KEY)) ?? token,
+      refreshToken: (await AsyncStorage.getItem(ADMIN_REFRESH_TOKEN_KEY)) ?? refreshToken,
+      user: me.user,
+    };
   } catch (error) {
     const status = (error as { response?: { status?: number } })?.response?.status;
     if (status === 401 || status === 403) {
@@ -102,7 +107,8 @@ export const checkAdminSessionThunk = createAsyncThunk<
       await AsyncStorage.multiRemove([ADMIN_TOKEN_KEY, ADMIN_REFRESH_TOKEN_KEY, ADMIN_USER_KEY]);
       return rejectWithValue('Session expired');
     }
-    if (cachedUser) {
+    // Refresh failure clears storage; do not resurrect that revoked session.
+    if (cachedUser && await AsyncStorage.getItem(ADMIN_TOKEN_KEY)) {
       return { accessToken: token, refreshToken, user: cachedUser };
     }
     return rejectWithValue('Session unavailable');
@@ -120,6 +126,10 @@ const adminAuthSlice = createSlice({
   name: 'adminAuth',
   initialState,
   reducers: {
+    updateAdminTokens: (state, action: PayloadAction<AdminRefreshResponse>) => {
+      state.token = action.payload.accessToken;
+      state.refreshToken = action.payload.refreshToken;
+    },
     clearAdminAuthError: (state) => {
       state.error = null;
     },
@@ -209,5 +219,5 @@ const adminAuthSlice = createSlice({
   },
 });
 
-export const { clearAdminAuthError, forceAdminLogout } = adminAuthSlice.actions;
+export const { clearAdminAuthError, forceAdminLogout, updateAdminTokens } = adminAuthSlice.actions;
 export default adminAuthSlice.reducer;

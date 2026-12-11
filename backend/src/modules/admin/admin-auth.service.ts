@@ -148,39 +148,56 @@ export class AdminAuthService {
     const profileId = newId();
     const designation = input.designation?.trim() || "Principal";
 
-    await this.db.tx(async (client) => {
-      await client.query(
-        `INSERT INTO "School"
+    try {
+      await this.db.tx(async (client) => {
+        await client.query(
+          `INSERT INTO "School"
            ("id", "name", "udiseCode", "district", "mandal", "address",
             "createdAt", "updatedAt")
          VALUES ($1, $2, $3, $4, $5, $6,
                  (NOW() AT TIME ZONE 'UTC'), (NOW() AT TIME ZONE 'UTC'))`,
-        [
-          schoolId,
-          input.schoolName.trim(),
-          schoolCode,
-          input.district.trim(),
-          input.mandal?.trim() || null,
-          input.address?.trim() || null,
-        ]
-      );
+          [
+            schoolId,
+            input.schoolName.trim(),
+            schoolCode,
+            input.district.trim(),
+            input.mandal?.trim() || null,
+            input.address?.trim() || null,
+          ]
+        );
 
-      await client.query(
-        `INSERT INTO "User"
+        await client.query(
+          `INSERT INTO "User"
            ("id", "email", "name", "role", "passwordHash", "emailVerifiedAt")
          VALUES ($1, $2, $3, 'ADMIN'::"UserRole", $4, (NOW() AT TIME ZONE 'UTC'))`,
-        [userId, email, input.name.trim(), passwordHash]
-      );
+          [userId, email, input.name.trim(), passwordHash]
+        );
 
-      await client.query(
-        `INSERT INTO "AdminProfile"
+        await client.query(
+          `INSERT INTO "AdminProfile"
            ("id", "userId", "schoolId", "designation", "phone",
             "createdAt", "updatedAt")
          VALUES ($1, $2, $3, $4, $5,
                  (NOW() AT TIME ZONE 'UTC'), (NOW() AT TIME ZONE 'UTC'))`,
-        [profileId, userId, schoolId, designation, input.phone?.trim() || null]
-      );
-    });
+          [profileId, userId, schoolId, designation, input.phone?.trim() || null]
+        );
+      });
+    } catch (error) {
+      // The preflight checks are advisory; unique constraints arbitrate races.
+      const conflict = error as { code?: string; constraint?: string };
+      if (conflict.code === "23505") {
+        if (conflict.constraint === "User_email_key") {
+          this.fail("An account with this email already exists. Please sign in.", 409);
+        }
+        if (
+          conflict.constraint === "School_udiseCode_key" ||
+          conflict.constraint === "School_udiseCode_lower_key"
+        ) {
+          this.fail("This school code is already registered. Please sign in instead.", 409);
+        }
+      }
+      throw error;
+    }
 
     const user = await this.findAdminUserById(userId);
     if (!user) this.fail("Could not create the admin account.", 500);
@@ -202,7 +219,8 @@ export class AdminAuthService {
 
     const isAdminRole =
       user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
-    if (!user || !isAdminRole) {
+    const isTeacherRole = user?.role === "TEACHER";
+    if (!user || (!isAdminRole && !isTeacherRole)) {
       this.fail("Invalid email or password", 401);
     }
 
