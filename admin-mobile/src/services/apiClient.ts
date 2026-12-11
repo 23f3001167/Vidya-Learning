@@ -1,0 +1,262 @@
+import axios, { AxiosInstance } from 'axios';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import type {
+  AdminAuthResponse,
+  AdminLoginInput,
+  AdminMeResponse,
+  AdminRefreshResponse,
+  AdminSignupInput,
+} from '../types/auth';
+
+export const ADMIN_TOKEN_KEY = '@vidya_admin_auth_token';
+export const ADMIN_REFRESH_TOKEN_KEY = '@vidya_admin_refresh_token';
+export const ADMIN_USER_KEY = '@vidya_admin_user';
+
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '0.0.0.0', '[::1]', '::1']);
+
+const isLoopbackHost = (host: string): boolean =>
+  LOOPBACK_HOSTS.has(host.trim().toLowerCase());
+
+const isLanHost = (host: string): boolean => {
+  const h = host.trim().toLowerCase();
+  if (isLoopbackHost(h)) return true;
+  if (h.endsWith('.local')) return true;
+  if (/^192\.168\.\d{1,3}\.\d{1,3}$/.test(h)) return true;
+  if (/^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(h)) return true;
+  if (/^172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}$/.test(h)) return true;
+  return false;
+};
+
+const platformOS = (): string => {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const rn = require('react-native');
+    return rn?.Platform?.OS || 'web';
+  } catch {
+    return 'web';
+  }
+};
+
+const expoDevHost = (): string | null => {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const Constants = require('expo-constants').default;
+    const uri: string | undefined =
+      Constants?.expoConfig?.hostUri || Constants?.experienceUrl || Constants?.linkingUri;
+    if (!uri) return null;
+    const cleaned = uri.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '').split('/')[0] ?? '';
+    const host = cleaned.split(':')[0]?.trim();
+    if (!host || isLoopbackHost(host)) return null;
+    return host;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Same resolution rules as the student app: browsers use the active hostname,
+ * native devices use the Expo bundler host, emulators use 10.0.2.2.
+ */
+export const getApiBaseUrl = (): string => {
+  const port = 4000;
+  const envUrl = process.env.EXPO_PUBLIC_API_URL?.trim();
+  const os = platformOS();
+  const isWeb = os === 'web';
+  const isNative = os === 'ios' || os === 'android';
+
+  if (isWeb && typeof window !== 'undefined' && window.location?.hostname) {
+    if (envUrl) {
+      try {
+        const parsed = new URL(envUrl);
+        if (parsed.protocol === 'https:' && !isLanHost(parsed.hostname)) {
+          return envUrl.replace(/\/$/, '');
+        }
+      } catch {
+        // ignore invalid URL
+      }
+    }
+    return `http://${window.location.hostname}:${port}`;
+  }
+
+  if (envUrl) {
+    try {
+      const parsed = new URL(envUrl);
+      if (!(isNative && isLoopbackHost(parsed.hostname))) {
+        return envUrl.replace(/\/$/, '');
+      }
+    } catch {
+      return envUrl.replace(/\/$/, '');
+    }
+  }
+
+  if (isWeb) return `http://localhost:${port}`;
+
+  const devHost = expoDevHost();
+  if (devHost) return `http://${devHost}:${port}`;
+  if (os === 'android') return `http://10.0.2.2:${port}`;
+  return `http://localhost:${port}`;
+};
+
+export function getApiErrorMessage(
+  error: unknown,
+  fallback = 'Something went wrong. Please try again.'
+): string {
+  if (axios.isAxiosError(error)) {
+    const data: unknown = error.response?.data;
+    if (typeof data === 'object' && data !== null && !Array.isArray(data)) {
+      const record = data as Record<string, unknown>;
+      if (typeof record.error === 'string' && record.error.trim()) return record.error;
+      if (typeof record.message === 'string' && record.message.trim()) return record.message;
+    }
+    if (error.response?.status === 401) return 'Incorrect email or password. Please try again.';
+    if (error.response?.status === 403) return 'You do not have permission to perform this action.';
+    if (error.response?.status && error.response.status >= 500) {
+      return 'A temporary server error occurred. Please try again shortly.';
+    }
+    if (!error.response) return 'Cannot reach the server. Check your internet connection.';
+  }
+  if (error instanceof Error && error.message.trim()) return error.message;
+  return fallback;
+}
+
+export const api: AxiosInstance = axios.create({
+  baseURL: getApiBaseUrl(),
+  timeout: 15000,
+  headers: {
+    Accept: 'application/json',
+    'Content-Type': 'application/json',
+  },
+});
+
+let inMemoryAccessToken: string | null = null;
+
+export const setApiAccessToken = (token: string | null) => {
+  inMemoryAccessToken = token;
+  if (token) {
+    api.defaults.headers.common.Authorization = `Bearer ${token}`;
+  } else {
+    delete api.defaults.headers.common.Authorization;
+  }
+};
+
+api.interceptors.request.use(async (config) => {
+  let token = inMemoryAccessToken;
+  if (!token) {
+    try {
+      token = await AsyncStorage.getItem(ADMIN_TOKEN_KEY);
+      if (token) inMemoryAccessToken = token;
+    } catch {
+      // ignore storage read failure
+    }
+  }
+  if (token && config.headers) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+let isRefreshing = false;
+let failedQueue: { resolve: (token: string) => void; reject: (err: unknown) => void }[] = [];
+let onAuthCleared: (() => void) | null = null;
+
+export function setOnAuthCleared(handler: (() => void) | null): void {
+  onAuthCleared = handler;
+}
+
+const processQueue = (error: unknown, token: string | null = null) => {
+  failedQueue.forEach((prom) => {
+    if (error) prom.reject(error);
+    else prom.resolve(token!);
+  });
+  failedQueue = [];
+};
+
+api.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const originalRequest = error.config;
+    const requestUrl = (originalRequest?.url || '').toLowerCase();
+    const isAuthRoute =
+      requestUrl.includes('/api/v1/admin/auth/login') ||
+      requestUrl.includes('/api/v1/admin/auth/signup') ||
+      requestUrl.includes('/api/v1/admin/auth/refresh');
+
+    if (error.response?.status === 401 && !originalRequest._retry && !isAuthRoute) {
+      if (isRefreshing) {
+        return new Promise((resolve, reject) => {
+          failedQueue.push({ resolve, reject });
+        })
+          .then((token) => {
+            originalRequest.headers.Authorization = `Bearer ${token}`;
+            return api(originalRequest);
+          })
+          .catch((err) => Promise.reject(err));
+      }
+
+      originalRequest._retry = true;
+      isRefreshing = true;
+
+      try {
+        const refreshToken = await AsyncStorage.getItem(ADMIN_REFRESH_TOKEN_KEY);
+        if (!refreshToken) throw new Error('No refresh token available');
+
+        const refreshRes = await axios.post<AdminRefreshResponse>(
+          `${getApiBaseUrl()}/api/v1/admin/auth/refresh`,
+          { refreshToken }
+        );
+
+        await AsyncStorage.setItem(ADMIN_TOKEN_KEY, refreshRes.data.accessToken);
+        await AsyncStorage.setItem(
+          ADMIN_REFRESH_TOKEN_KEY,
+          refreshRes.data.refreshToken
+        );
+
+        setApiAccessToken(refreshRes.data.accessToken);
+        processQueue(null, refreshRes.data.accessToken);
+
+        originalRequest.headers.Authorization = `Bearer ${refreshRes.data.accessToken}`;
+        return api(originalRequest);
+      } catch (refreshErr) {
+        processQueue(refreshErr, null);
+        setApiAccessToken(null);
+        await AsyncStorage.multiRemove([ADMIN_TOKEN_KEY, ADMIN_REFRESH_TOKEN_KEY, ADMIN_USER_KEY]);
+        onAuthCleared?.();
+        return Promise.reject(refreshErr);
+      } finally {
+        isRefreshing = false;
+      }
+    }
+
+    return Promise.reject(error);
+  }
+);
+
+export const adminAuthApi = {
+  signup: async (input: AdminSignupInput): Promise<AdminAuthResponse> => {
+    const res = await api.post<AdminAuthResponse>('/api/v1/admin/auth/signup', input);
+    return res.data;
+  },
+  login: async (input: AdminLoginInput): Promise<AdminAuthResponse> => {
+    const res = await api.post<AdminAuthResponse>('/api/v1/admin/auth/login', input);
+    return res.data;
+  },
+  me: async (): Promise<AdminMeResponse> => {
+    const res = await api.get<AdminMeResponse>('/api/v1/admin/auth/me');
+    return res.data;
+  },
+  refresh: async (refreshToken: string): Promise<AdminRefreshResponse> => {
+    const res = await api.post<AdminRefreshResponse>('/api/v1/admin/auth/refresh', {
+      refreshToken,
+    });
+    return res.data;
+  },
+  logout: async (refreshToken?: string): Promise<void> => {
+    try {
+      await api.post('/api/v1/admin/auth/logout', { refreshToken });
+    } catch {
+      // best effort
+    }
+  },
+};
+
+export default api;

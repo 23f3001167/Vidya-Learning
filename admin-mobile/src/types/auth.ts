@@ -1,0 +1,51 @@
+export interface AdminSchool {
+  id: string;
+  name: string | null;
+  udiseCode: string | null;
+  district: string | null;
+  mandal: string | null;
+  address: string | null;
+}
+
+export interface AdminUser {
+  id: string;
+  email: string;
+  name: string;
+  role: 'ADMIN' | 'SUPER_ADMIN';
+  designation: string | null;
+  phone: string | null;
+  avatarUrl: string;
+  school: AdminSchool | null;
+}
+
+export interface AdminAuthResponse {
+  accessToken: string;
+  refreshToken: string;
+  user: AdminUser;
+}
+
+export interface AdminSignupInput {
+  name: string;
+  email: string;
+  password: string;
+  phone?: string;
+  schoolName: string;
+  schoolCode?: string;
+  district: string;
+  mandal?: string;
+  address?: string;
+}
+
+export interface AdminLoginInput {
+  email: string;
+  password: string;
+}
+
+export interface AdminMeResponse {
+  user: AdminUser;
+}
+
+export interface AdminRefreshResponse {
+  accessToken: string;
+  refreshToken: string;
+}

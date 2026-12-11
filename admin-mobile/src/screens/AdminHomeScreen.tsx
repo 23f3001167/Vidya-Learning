@@ -1,0 +1,168 @@
+import React from 'react';
+import {
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { MaterialIcons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Colors from '../constants/colors';
+import { useAdminAuth } from '../hooks/useAdminAuth';
+
+type IconName = React.ComponentProps<typeof MaterialIcons>['name'];
+
+const QUICK_ACTIONS: {
+  icon: IconName;
+  label: string;
+  caption: string;
+}[] = [
+  { icon: 'person-add', label: 'Add Student', caption: 'Create student accounts' },
+  { icon: 'groups', label: 'Add Faculty', caption: 'Onboard teaching staff' },
+  { icon: 'assignment', label: 'Results', caption: 'Upload & publish marks' },
+  { icon: 'campaign', label: 'Announcements', caption: 'Notify the school' },
+];
+
+export const AdminHomeScreen: React.FC = () => {
+  const insets = useSafeAreaInsets();
+  const { user, logout } = useAdminAuth();
+
+  const school = user?.school;
+  const initials = (user?.name || 'A')
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join('');
+
+  return (
+    <View className="flex-1 bg-white">
+      <ScrollView
+        contentContainerStyle={{
+          paddingTop: Math.max(insets.top, 20),
+          paddingBottom: Math.max(insets.bottom, 28),
+          paddingHorizontal: 20,
+        }}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Header */}
+        <View className="flex-row items-center justify-between mb-5">
+          <View className="flex-1 pr-3">
+            <Text className="font-manrope-extrabold text-[10px] text-primary tracking-widest uppercase">
+              Admin Dashboard
+            </Text>
+            <Text className="font-manrope-extrabold text-2xl text-textPrimary mt-1">
+              {user?.name ? `Hello, ${user.name.split(' ')[0]}` : 'Welcome'}
+            </Text>
+            <Text className="font-manrope-medium text-xs text-textSecondary mt-0.5">
+              {user?.designation || 'Admin'} · {school?.name || 'Your organisation'}
+            </Text>
+          </View>
+          <View className="w-12 h-12 rounded-2xl bg-primary items-center justify-center shadow-sm">
+            <Text className="font-manrope-extrabold text-sm text-white">{initials || 'A'}</Text>
+          </View>
+        </View>
+
+        {/* Organisation card */}
+        <View className="rounded-2xl bg-primaryDark p-5 mb-5 shadow-sm">
+          <View className="flex-row items-center gap-2 mb-1">
+            <MaterialIcons name="school" size={18} color={Colors.primaryLight} />
+            <Text className="font-manrope-semibold text-[10px] text-primaryLight tracking-widest uppercase">
+              Organisation
+            </Text>
+          </View>
+          <Text className="font-manrope-extrabold text-xl text-white">
+            {school?.name || 'No school linked yet'}
+          </Text>
+          <View className="flex-row flex-wrap mt-3" style={{ gap: 8 }}>
+            {school?.udiseCode ? (
+              <View className="bg-white/10 rounded-lg px-2.5 py-1">
+                <Text className="font-manrope-medium text-[10px] text-primaryLight">
+                  Code · {school.udiseCode}
+                </Text>
+              </View>
+            ) : null}
+            {school?.district ? (
+              <View className="bg-white/10 rounded-lg px-2.5 py-1">
+                <Text className="font-manrope-medium text-[10px] text-primaryLight">
+                  {school.district}
+                  {school.mandal ? ` · ${school.mandal}` : ''}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+          {school?.address ? (
+            <Text className="font-manrope-medium text-[11px] text-primaryLight/90 mt-3 leading-4">
+              {school.address}
+            </Text>
+          ) : null}
+        </View>
+
+        {/* Stats */}
+        <View className="flex-row mb-5" style={{ gap: 10 }}>
+          {[
+            { label: 'Students', value: '—' },
+            { label: 'Faculty', value: '—' },
+            { label: 'Classes', value: '—' },
+          ].map((stat) => (
+            <View
+              key={stat.label}
+              className="flex-1 rounded-2xl border border-border bg-surfaceSoft px-3 py-4 items-center"
+            >
+              <Text className="font-manrope-extrabold text-xl text-primary">{stat.value}</Text>
+              <Text className="font-manrope-medium text-[11px] text-textSecondary mt-0.5">
+                {stat.label}
+              </Text>
+            </View>
+          ))}
+        </View>
+
+        {/* Quick actions */}
+        <View className="flex-row items-center justify-between mb-3">
+          <Text className="font-manrope-bold text-base text-textPrimary">Quick Actions</Text>
+          <Text className="font-manrope-semibold text-[10px] text-textMuted uppercase tracking-widest">
+            Coming next
+          </Text>
+        </View>
+        <View className="flex-row flex-wrap mb-6" style={{ gap: 10 }}>
+          {QUICK_ACTIONS.map((action) => (
+            <View
+              key={action.label}
+              className="rounded-2xl border border-border bg-white px-4 py-4"
+              style={{ width: '48%', flexGrow: 1 }}
+            >
+              <View className="w-10 h-10 rounded-xl bg-palePeach items-center justify-center mb-2.5">
+                <MaterialIcons name={action.icon} size={20} color={Colors.primary} />
+              </View>
+              <Text className="font-manrope-bold text-sm text-textPrimary">{action.label}</Text>
+              <Text className="font-manrope-medium text-[11px] text-textSecondary mt-0.5 leading-4">
+                {action.caption}
+              </Text>
+            </View>
+          ))}
+        </View>
+
+        {/* Session */}
+        <View className="rounded-2xl border border-border bg-surfaceSoft px-4 py-4">
+          <Text className="font-manrope-semibold text-[10px] text-textMuted uppercase tracking-widest mb-2">
+            Signed in as
+          </Text>
+          <Text className="font-manrope-bold text-sm text-textPrimary">{user?.email}</Text>
+          <Text className="font-manrope-medium text-[11px] text-textSecondary mt-0.5">
+            {user?.role === 'SUPER_ADMIN' ? 'Super Administrator' : 'Admin / Principal'}
+          </Text>
+          <TouchableOpacity
+            onPress={() => void logout()}
+            activeOpacity={0.8}
+            className="mt-3 h-10 rounded-xl border border-borderSecondary bg-white items-center justify-center flex-row"
+          >
+            <MaterialIcons name="logout" size={16} color={Colors.textSecondary} />
+            <Text className="font-manrope-bold text-xs text-textSecondary ml-1.5">Sign Out</Text>
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+    </View>
+  );
+};
+
+export default AdminHomeScreen;
